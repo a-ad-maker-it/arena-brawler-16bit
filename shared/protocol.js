@@ -6,21 +6,26 @@ export const WORLD = {
   HEIGHT: 450,
   PLAYER_SIZE: 40,       // Hitbox fissa: indipendente da sprite 8-bit o 16-bit!
   PLAYER_HALF: 20,
-  BASE_SPEED: 195,       // px/sec
+  BASE_SPEED: 185,       // px/sec
   QUICKSAND_MULT: 0.48,  // rallentamento sulle sabbie mobili
-  ATTACK_RANGE: 64,
-  ATTACK_DAMAGE: 1,
-  ATTACK_COOLDOWN_MS: 280,
-  ATTACK_LUNGE: 18,
-  ITEM_RADIUS: 18,
-  ITEM_THROW_SPEED: 420,
-  ITEM_CHARGED_SPEED: 620,
-  ITEM_SPAWN_MS: 6500,
-  MAX_GROUND_ITEMS: 3,
-  TICK_MS: 50,           // 20 Hz server tick
+  ATTACK_RANGE: 66,
+  ATTACK_DAMAGE: 2,
+  ATTACK_COOLDOWN_MS: 650,
+  ATTACK_LUNGE: 10,
   BLOCK_HOLD_MS: 140,
+  BLOCK_MAX_MS: 1800,      // durata massima parata continua (anti-camper)
+  BLOCK_COOLDOWN_MS: 1000, // pausa se si esaurisce la guardia
+  PARRY_STUN_MS: 700,      // sbilanciamento per chi attacca contro una parata
+  HIT_CHARGE_BONUS: 12,    // +% carica speciale su colpo andato a segno
+  PARRY_CHARGE_BONUS: 15,  // +% carica speciale su parata riuscita
+  ITEM_RADIUS: 18,
+  ITEM_THROW_SPEED: 430,
+  ITEM_CHARGED_SPEED: 620,
+  ITEM_SPAWN_MS: 6200,
+  MAX_GROUND_ITEMS: 3,
+  TICK_MS: 50,             // 20 Hz server tick
   SPECIAL_HOLD_MS: 350,
-  INVULN_DEFAULT_MS: 4000
+  INVULN_DEFAULT_MS: 5000
 };
 
 export const EVENTS = {

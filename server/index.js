@@ -14,7 +14,9 @@ const app = express();
 const server = http.createServer(app);
 
 const io = new Server(server, {
-  cors: { origin: true, methods: ['GET', 'POST'] }
+  cors: { origin: true, methods: ['GET', 'POST'] },
+  pingTimeout: 45000,
+  pingInterval: 15000
 });
 
 const rooms = new RoomManager(io);

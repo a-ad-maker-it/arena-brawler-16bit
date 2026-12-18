@@ -5,6 +5,7 @@ import arenas from '../../shared/arenas.json';
 import { renderCharacterThumbnail } from './sprites.js';
 import { ArenaScene } from './scenes/ArenaScene.js';
 import { net } from './net.js';
+import { sfx } from './audio.js';
 
 let selectedCharId = 'alessandro';
 let currentRoom = null;
@@ -91,6 +92,65 @@ const game = new Phaser.Game({
   },
   scene: [ArenaScene]
 });
+
+// Adatta il contenitore all'area visibile reale di Android (escludendo la barra di Chrome)
+const gameRoot = $('game-root');
+
+function syncViewport() {
+  const vv = window.visualViewport;
+  const w = Math.floor(vv ? vv.width : window.innerWidth);
+  const h = Math.floor(vv ? vv.height : window.innerHeight);
+  gameRoot.style.width = `${w}px`;
+  gameRoot.style.height = `${h}px`;
+  if (game && game.scale) {
+    game.scale.refresh();
+  }
+}
+
+syncViewport();
+window.addEventListener('resize', syncViewport);
+window.addEventListener('orientationchange', () => {
+  syncViewport();
+  setTimeout(syncViewport, 200);
+});
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncViewport);
+}
+
+// Pulsante rapido Schermo Intero (nasconde la barra di Chrome e blocca l'orizzontale)
+const fsBtn = document.createElement('button');
+fsBtn.type = 'button';
+fsBtn.className = 'fs-btn';
+fsBtn.title = 'Schermo intero';
+fsBtn.textContent = '⛶';
+fsBtn.addEventListener('click', async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      if (screen.orientation?.lock) {
+        await screen.orientation.lock('landscape').catch(() => {});
+      }
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch (_) {}
+  setTimeout(syncViewport, 150);
+});
+document.body.appendChild(fsBtn);
+
+// Pulsante rapido Audio on/off
+const muteBtn = document.createElement('button');
+muteBtn.type = 'button';
+muteBtn.className = 'fs-btn';
+muteBtn.style.right = '52px';
+muteBtn.title = 'Audio on/off';
+muteBtn.textContent = '🔊';
+muteBtn.addEventListener('click', () => {
+  sfx.muted = !sfx.muted;
+  if (!sfx.muted) sfx.unlock();
+  muteBtn.textContent = sfx.muted ? '🔇' : '🔊';
+});
+document.body.appendChild(muteBtn);
 
 function showGameOver(result) {
   const winners = result?.winners || [];

@@ -7,10 +7,15 @@ class NetClient {
     this.listeners = new Map();
   }
 
-  connect() {
+connect() {
     if (this.socket) return this.socket;
     this.socket = io({
-      transports: ['websocket', 'polling']
+      transports: ['polling', 'websocket'],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 4000,
+      timeout: 20000
     });
     for (const ev of Object.values(EVENTS)) {
       this.socket.on(ev, (data) => {
@@ -18,6 +23,10 @@ class NetClient {
         if (cbs) cbs.forEach((fn) => fn(data));
       });
     }
+    this.socket.on('connect_error', () => {
+      const cbs = this.listeners.get(EVENTS.ERROR_MSG);
+      if (cbs) cbs.forEach((fn) => fn('Connessione al server in corso... attendi qualche secondo.'));
+    });
     return this.socket;
   }
 

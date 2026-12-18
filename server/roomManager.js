@@ -44,7 +44,7 @@ export class RoomManager {
     const room = {
       code,
       hostId: socket.id,
-      status: 'lobby', // lobby | playing | over
+      status: 'lobby',
       mode: mode === MODES.DUEL ? MODES.DUEL : MODES.FFA,
       arenaId: getArenaById(arenaId).id,
       timerSec: [0, 60, 90, 120].includes(Number(timerSec)) ? Number(timerSec) : 90,
@@ -105,12 +105,17 @@ export class RoomManager {
       moveX: 0,
       moveY: 0,
       blocking: false,
+      blockStartedAt: 0,
+      blockLockUntil: 0,
       hp: ch.maxHp,
       maxHp: ch.maxHp,
       alive: true,
       heldItemId: null,
-      specialCharge: 0, // 0..100
-      invulnUntil: 0,
+      specialCharge: 0,
+      autoGuardUntil: 0,
+      ghostUntil: 0,
+      reflectUntil: 0,
+      stunUntil: 0,
       attackAnimUntil: 0,
       hitFlashUntil: 0,
       lastAttackAt: 0,
@@ -142,7 +147,7 @@ export class RoomManager {
     }
 
     if (room.status === 'playing') {
-      this._checkVictory(room, Date.now());
+      this._checkVictory(room);
     }
     this.emitRoomState(room);
   }
@@ -190,7 +195,7 @@ export class RoomManager {
     room.groundItems = [];
     room.projectiles = [];
     room.timeLeftMs = room.timerSec > 0 ? room.timerSec * 1000 : -1;
-    room.lastItemSpawnAt = now - WORLD.ITEM_SPAWN_MS + 2500;
+    room.lastItemSpawnAt = now - WORLD.ITEM_SPAWN_MS + 2000;
     room.lastTickAt = now;
 
     const list = [...room.players.values()];
@@ -203,12 +208,17 @@ export class RoomManager {
       p.moveX = 0;
       p.moveY = 0;
       p.blocking = false;
+      p.blockStartedAt = 0;
+      p.blockLockUntil = 0;
       p.maxHp = ch.maxHp;
       p.hp = ch.maxHp;
       p.alive = true;
       p.heldItemId = null;
-      p.specialCharge = 25; // leggero anticipo così la partita si accende presto
-      p.invulnUntil = 0;
+      p.specialCharge = 30;
+      p.autoGuardUntil = 0;
+      p.ghostUntil = 0;
+      p.reflectUntil = 0;
+      p.stunUntil = 0;
       p.attackAnimUntil = 0;
       p.hitFlashUntil = 0;
       p.lastAttackAt = 0;
@@ -229,12 +239,24 @@ export class RoomManager {
     this.emitRoomState(room);
   }
 
+  _addCharge(p, amount) {
+    if (!p || !p.alive) return;
+    p.specialCharge = clamp(p.specialCharge + amount, 0, 100);
+  }
+
+  _push(target, dirX, dirY, dist, arena) {
+    const pushed = moveWithObstacles(target.x, target.y, dirX * dist, dirY * dist, arena);
+    target.x = pushed.x;
+    target.y = pushed.y;
+  }
+
   handleInput(socket, { mx = 0, my = 0, blocking = false }) {
     const room = this._getRoomBySocket(socket);
     if (!room || room.status !== 'playing') return;
     const p = room.players.get(socket.id);
     if (!p || !p.alive) return;
 
+    const now = Date.now();
     const mag = Math.hypot(mx, my);
     if (mag > 1) {
       p.moveX = mx / mag;
@@ -243,7 +265,18 @@ export class RoomManager {
       p.moveX = clamp(Number(mx) || 0, -1, 1);
       p.moveY = clamp(Number(my) || 0, -1, 1);
     }
-    p.blocking = Boolean(blocking);
+
+    if (now < p.stunUntil || now < p.ghostUntil) {
+      p.blocking = false;
+      p.blockStartedAt = 0;
+    } else if (blocking && now >= p.blockLockUntil) {
+      if (!p.blocking) p.blockStartedAt = now;
+      p.blocking = true;
+    } else {
+      p.blocking = false;
+      p.blockStartedAt = 0;
+    }
+
     if (Math.abs(p.moveX) > 0.15) {
       p.facing = p.moveX > 0 ? 1 : -1;
     }
@@ -256,19 +289,21 @@ export class RoomManager {
     if (!attacker || !attacker.alive) return;
 
     const now = Date.now();
+    if (now < attacker.stunUntil || now < attacker.ghostUntil) return;
     if (now - attacker.lastAttackAt < WORLD.ATTACK_COOLDOWN_MS) return;
+
     attacker.lastAttackAt = now;
     attacker.blocking = false;
-    attacker.attackAnimUntil = now + 180;
+    attacker.blockStartedAt = 0;
+    attacker.attackAnimUntil = now + 260;
 
     const arena = getArenaById(room.arenaId);
-    // Micro-avvicinamento verso l'avversario più vicino o direzione di sguardo
     let targetDirX = attacker.facing;
     let targetDirY = 0;
     let nearest = null;
-    let bestDist = 92;
+    let bestDist = 76;
     for (const other of room.players.values()) {
-      if (other.id === attacker.id || !other.alive) continue;
+      if (other.id === attacker.id || !other.alive || now < other.ghostUntil) continue;
       const d = Math.hypot(other.x - attacker.x, other.y - attacker.y);
       if (d < bestDist) {
         bestDist = d;
@@ -290,26 +325,39 @@ export class RoomManager {
     attacker.x = stepped.x;
     attacker.y = stepped.y;
 
-    // Controlla chi viene colpito
+    let landedHit = false;
     for (const target of room.players.values()) {
-      if (target.id === attacker.id || !target.alive) continue;
+      if (target.id === attacker.id || !target.alive || now < target.ghostUntil) continue;
       const d = Math.hypot(target.x - attacker.x, target.y - attacker.y);
       if (d <= WORLD.ATTACK_RANGE) {
-        if (now < target.invulnUntil) {
-          this._emitCombat(room, { type: 'text', x: target.x, y: target.y - 34, text: 'SCUDO!', color: '#4dabf7' });
-        } else if (target.blocking) {
-          this._emitCombat(room, { type: 'text', x: target.x, y: target.y - 34, text: 'PARATA', color: '#ffd43b' });
+        const nx = d > 1 ? (target.x - attacker.x) / d : attacker.facing;
+        const ny = d > 1 ? (target.y - attacker.y) / d : 0;
+
+        if (now < target.reflectUntil) {
+          this._emitCombat(room, { type: 'text', x: target.x, y: target.y - 42, text: 'RIFLESSO!', color: '#ff922b' });
+          this._applyDeltaHp(room, attacker, -WORLD.ATTACK_DAMAGE, now, 'special');
+          this._push(attacker, -nx, -ny, 24, arena);
+          attacker.stunUntil = now + 450;
+          continue;
+        }
+
+        const isGuarding = target.blocking || now < target.autoGuardUntil;
+        if (isGuarding) {
+          this._emitCombat(room, { type: 'text', x: target.x, y: target.y - 34, text: 'PARATA!', color: '#ffd43b' });
+          this._addCharge(target, WORLD.PARRY_CHARGE_BONUS);
+          attacker.stunUntil = now + WORLD.PARRY_STUN_MS;
+          attacker.blocking = false;
+          this._push(attacker, -nx, -ny, 22, arena);
+          this._emitCombat(room, { type: 'text', x: attacker.x, y: attacker.y - 46, text: 'SBILANCIATO', color: '#ced4da' });
         } else {
           this._applyDeltaHp(room, target, -WORLD.ATTACK_DAMAGE, now, 'hit');
-          const pushX = d > 1 ? ((target.x - attacker.x) / d) * 14 : attacker.facing * 14;
-          const pushY = d > 1 ? ((target.y - attacker.y) / d) * 14 : 0;
-          const pushed = moveWithObstacles(target.x, target.y, pushX, pushY, arena);
-          target.x = pushed.x;
-          target.y = pushed.y;
+          this._push(target, nx, ny, 16, arena);
+          landedHit = true;
         }
       }
     }
-    this._checkVictory(room, now);
+    if (landedHit) this._addCharge(attacker, WORLD.HIT_CHARGE_BONUS);
+    this._checkVictory(room);
   }
 
   handleSpecialOrItem(socket, { charged = false } = {}) {
@@ -319,19 +367,21 @@ export class RoomManager {
     if (!p || !p.alive) return;
 
     const now = Date.now();
+    if (now < p.stunUntil || now < p.ghostUntil) return;
 
-    // 1) Se il giocatore ha un oggetto, lo lancia!
+    // 1) Oggetto in mano (Hamburger o Ciabatta)
     if (p.heldItemId) {
       const itemId = p.heldItemId;
       p.heldItemId = null;
       const speed = charged ? WORLD.ITEM_CHARGED_SPEED : WORLD.ITEM_THROW_SPEED;
-      const dir = this._aimDirection(room, p);
+      const dir = this._aimDirection(room, p, now);
       p.facing = dir.x >= 0 ? 1 : -1;
 
       room.projectiles.push({
         id: `prj_${this.nextEntityId++}`,
         ownerId: p.id,
         itemId,
+        isSpecial: false,
         x: p.x + dir.x * 26,
         y: p.y + dir.y * 26,
         vx: dir.x * speed,
@@ -343,13 +393,13 @@ export class RoomManager {
         type: 'text',
         x: p.x,
         y: p.y - 38,
-        text: charged ? 'LANCIO FORTE!' : 'LANCIO!',
+        text: charged ? 'LANCIO VELOCE!' : 'LANCIO!',
         color: '#ffa94d'
       });
       return;
     }
 
-    // 2) Altrimenti, se la mossa speciale è carica al 100%, la attiva!
+    // 2) Mossa Speciale
     if (p.specialCharge < 100) {
       socket.emit(EVENTS.COMBAT_EVENT, {
         type: 'text',
@@ -363,6 +413,7 @@ export class RoomManager {
 
     p.specialCharge = 0;
     p.blocking = false;
+    p.blockStartedAt = 0;
     p.attackAnimUntil = now + 320;
     const ch = getCharacterById(p.characterId);
     const sp = ch.special;
@@ -374,15 +425,42 @@ export class RoomManager {
       y: p.y,
       color: ch.color,
       name: sp.name,
-      range: sp.range || 70,
+      range: sp.range || 80,
       specialType: sp.type
     });
 
-    if (sp.type === 'invulnerable') {
-      p.invulnUntil = now + (sp.durationMs || WORLD.INVULN_DEFAULT_MS);
-      this._emitCombat(room, { type: 'text', x: p.x, y: p.y - 40, text: 'INVULNERABILE!', color: '#74c0fc' });
+    if (sp.type === 'auto_guard') {
+      p.autoGuardUntil = now + (sp.durationMs || 5000);
+      this._emitCombat(room, { type: 'text', x: p.x, y: p.y - 42, text: 'DIFESA AUTO 5S!', color: '#74c0fc' });
+    } else if (sp.type === 'ghost_phase') {
+      p.ghostUntil = now + (sp.durationMs || 5000);
+      this._emitCombat(room, { type: 'text', x: p.x, y: p.y - 42, text: 'TRASPARENTE 5S!', color: '#a5d8ff' });
+    } else if (sp.type === 'reflect_counter') {
+      p.reflectUntil = now + (sp.durationMs || 5000);
+      this._emitCombat(room, { type: 'text', x: p.x, y: p.y - 42, text: 'CONTRACCOLPO 5S!', color: '#ff922b' });
+    } else if (sp.type === 'heal') {
+      this._applyDeltaHp(room, p, sp.heal || 5, now, 'heal');
+    } else if (sp.type === 'ranged_pierce') {
+      const dir = this._aimDirection(room, p, now);
+      p.facing = dir.x >= 0 ? 1 : -1;
+      const speed = 640;
+      const lifeMs = Math.round(((sp.range || 380) / speed) * 1000);
+      room.projectiles.push({
+        id: `prj_${this.nextEntityId++}`,
+        ownerId: p.id,
+        itemId: 'tappo',
+        isSpecial: true,
+        damage: sp.damage || 5,
+        breaksBlock: true,
+        x: p.x + dir.x * 26,
+        y: p.y + dir.y * 26,
+        vx: dir.x * speed,
+        vy: dir.y * speed,
+        charged: true,
+        expiresAt: now + lifeMs
+      });
     } else if (sp.type === 'dash_slam') {
-      const dir = this._aimDirection(room, p);
+      const dir = this._aimDirection(room, p, now);
       p.facing = dir.x >= 0 ? 1 : -1;
       const startX = p.x;
       const startY = p.y;
@@ -390,55 +468,48 @@ export class RoomManager {
       p.x = end.x;
       p.y = end.y;
       for (const t of room.players.values()) {
-        if (t.id === p.id || !t.alive) continue;
+        if (t.id === p.id || !t.alive || now < t.ghostUntil) continue;
         const dMid = Math.hypot(t.x - (startX + p.x) / 2, t.y - (startY + p.y) / 2);
         const dEnd = Math.hypot(t.x - p.x, t.y - p.y);
-        if (Math.min(dMid, dEnd) <= 58) {
-          if (now < t.invulnUntil) continue;
-          this._applyDeltaHp(room, t, -(sp.damage + (charged ? 1 : 0)), now, 'special');
-          const pushed = moveWithObstacles(t.x, t.y, dir.x * 38, dir.y * 38, arena);
-          t.x = pushed.x;
-          t.y = pushed.y;
-        }
-      }
-    } else if (sp.type === 'aoe_pulse') {
-      for (const t of room.players.values()) {
-        if (t.id === p.id || !t.alive) continue;
-        const d = Math.hypot(t.x - p.x, t.y - p.y);
-        if (d <= sp.range) {
-          if (now < t.invulnUntil) continue;
-          this._applyDeltaHp(room, t, -(sp.damage + (charged ? 1 : 0)), now, 'special');
-          const px = d > 1 ? ((t.x - p.x) / d) * 42 : 42;
-          const py = d > 1 ? ((t.y - p.y) / d) * 42 : 0;
-          const pushed = moveWithObstacles(t.x, t.y, px, py, arena);
-          t.x = pushed.x;
-          t.y = pushed.y;
+        if (Math.min(dMid, dEnd) <= 54) {
+          this._resolveSpecialHit(room, p, t, sp.damage || 5, dir.x, dir.y, now, arena);
         }
       }
     } else if (sp.type === 'melee_heavy') {
       for (const t of room.players.values()) {
-        if (t.id === p.id || !t.alive) continue;
+        if (t.id === p.id || !t.alive || now < t.ghostUntil) continue;
         const d = Math.hypot(t.x - p.x, t.y - p.y);
-        if (d <= sp.range) {
-          if (now < t.invulnUntil) continue;
-          this._applyDeltaHp(room, t, -(sp.damage + (charged ? 1 : 0)), now, 'special');
-          const px = d > 1 ? ((t.x - p.x) / d) * 32 : p.facing * 32;
-          const py = d > 1 ? ((t.y - p.y) / d) * 32 : 0;
-          const pushed = moveWithObstacles(t.x, t.y, px, py, arena);
-          t.x = pushed.x;
-          t.y = pushed.y;
+        if (d <= (sp.range || 68)) {
+          const nx = d > 1 ? (t.x - p.x) / d : p.facing;
+          const ny = d > 1 ? (t.y - p.y) / d : 0;
+          this._resolveSpecialHit(room, p, t, sp.damage || 5, nx, ny, now, arena);
         }
       }
     }
 
-    this._checkVictory(room, now);
+    this._checkVictory(room);
   }
 
-  _aimDirection(room, p) {
+  _resolveSpecialHit(room, actor, target, damage, nx, ny, now, arena) {
+    if (now < target.reflectUntil) {
+      this._emitCombat(room, { type: 'text', x: target.x, y: target.y - 42, text: 'RIFLESSO!', color: '#ff922b' });
+      this._applyDeltaHp(room, actor, -damage, now, 'special');
+      this._push(actor, -nx, -ny, 28, arena);
+      return;
+    }
+    if (target.blocking || now < target.autoGuardUntil) {
+      target.blocking = false;
+      this._emitCombat(room, { type: 'text', x: target.x, y: target.y - 50, text: 'GUARDIA ROTTA!', color: '#ff8787' });
+    }
+    this._applyDeltaHp(room, target, -damage, now, 'special');
+    this._push(target, nx, ny, 30, arena);
+  }
+
+  _aimDirection(room, p, now) {
     let best = null;
-    let bestDist = 360;
+    let bestDist = 380;
     for (const o of room.players.values()) {
-      if (o.id === p.id || !o.alive) continue;
+      if (o.id === p.id || !o.alive || now < o.ghostUntil) continue;
       const d = Math.hypot(o.x - p.x, o.y - p.y);
       if (d < bestDist) {
         bestDist = d;
@@ -459,7 +530,7 @@ export class RoomManager {
     if (!target.alive) return;
     target.hp = clamp(target.hp + delta, 0, target.maxHp);
     if (delta < 0) {
-      target.hitFlashUntil = now + 180;
+      target.hitFlashUntil = now + 200;
       this._emitCombat(room, {
         type: 'text',
         x: target.x,
@@ -508,7 +579,6 @@ export class RoomManager {
     room.lastTickAt = now;
     const arena = getArenaById(room.arenaId);
 
-    // Timer
     if (room.timeLeftMs > 0) {
       room.timeLeftMs = Math.max(0, room.timeLeftMs - dt * 1000);
       if (room.timeLeftMs === 0) {
@@ -517,7 +587,6 @@ export class RoomManager {
       }
     }
 
-    // Spawn oggetti speciali casuali
     if (room.groundItems.length < WORLD.MAX_GROUND_ITEMS && now - room.lastItemSpawnAt >= WORLD.ITEM_SPAWN_MS) {
       room.lastItemSpawnAt = now;
       const itemDef = ITEMS[Math.floor(Math.random() * ITEMS.length)];
@@ -530,36 +599,55 @@ export class RoomManager {
       });
     }
 
-    // Movimento, carica speciale e raccolta oggetti
     for (const p of room.players.values()) {
       if (!p.alive) continue;
+
+      if (p.blocking && p.blockStartedAt > 0 && now - p.blockStartedAt >= WORLD.BLOCK_MAX_MS) {
+        p.blocking = false;
+        p.blockStartedAt = 0;
+        p.blockLockUntil = now + WORLD.BLOCK_COOLDOWN_MS;
+        this._emitCombat(room, { type: 'text', x: p.x, y: p.y - 38, text: 'GUARDIA STANCHA', color: '#ced4da' });
+      }
+
       const ch = getCharacterById(p.characterId);
       const inSand = isInQuicksand(p.x, p.y, arena);
+      const stunMult = now < p.stunUntil ? 0.25 : 1.0;
       const blockMult = p.blocking ? 0.35 : 1.0;
-      const speed = WORLD.BASE_SPEED * ch.speedMult * (inSand ? WORLD.QUICKSAND_MULT : 1.0) * blockMult;
+      const speed = WORLD.BASE_SPEED * (ch.speedMult || 1.0) * (inSand ? WORLD.QUICKSAND_MULT : 1.0) * blockMult * stunMult;
 
       const moved = moveWithObstacles(p.x, p.y, p.moveX * speed * dt, p.moveY * speed * dt, arena);
       p.x = moved.x;
       p.y = moved.y;
 
-      // Ricarica mossa speciale automatica nel tempo
       if (p.specialCharge < 100) {
         p.specialCharge = clamp(p.specialCharge + (100 / ch.special.chargeSec) * dt, 0, 100);
       }
 
-      // Stato animazione
-      if (now < p.attackAnimUntil) p.actionState = 'attack';
+      if (now < p.stunUntil) p.actionState = 'stun';
+      else if (now < p.attackAnimUntil) p.actionState = 'attack';
       else if (p.blocking) p.actionState = 'block';
       else if (Math.hypot(p.moveX, p.moveY) > 0.15) p.actionState = 'walk';
       else p.actionState = 'idle';
 
-      // Raccolta oggetto se mano libera
-      if (!p.heldItemId) {
-        const idx = room.groundItems.findIndex((g) => Math.hypot(g.x - p.x, g.y - p.y) < 34);
-        if (idx >= 0) {
-          const picked = room.groundItems.splice(idx, 1)[0];
-          p.heldItemId = picked.itemId;
-          const itemDef = getItemById(picked.itemId);
+      for (let i = room.groundItems.length - 1; i >= 0; i--) {
+        const g = room.groundItems[i];
+        if (Math.hypot(g.x - p.x, g.y - p.y) >= 34) continue;
+        const itemDef = getItemById(g.itemId);
+        if (itemDef.mode === 'instant') {
+          if (now < p.ghostUntil && itemDef.instantDelta < 0) continue;
+          room.groundItems.splice(i, 1);
+          this._applyDeltaHp(room, p, itemDef.instantDelta, now, itemDef.instantDelta > 0 ? 'heal' : 'item');
+          this._emitCombat(room, {
+            type: 'text',
+            x: p.x,
+            y: p.y - 52,
+            text: itemDef.instantDelta > 0 ? `+${itemDef.instantDelta} BIRRA!` : `${itemDef.instantDelta} PICCANTE!`,
+            color: itemDef.instantDelta > 0 ? '#69db7c' : '#ff6b6b'
+          });
+          break;
+        } else if (!p.heldItemId && now >= p.ghostUntil) {
+          room.groundItems.splice(i, 1);
+          p.heldItemId = g.itemId;
           this._emitCombat(room, {
             type: 'text',
             x: p.x,
@@ -567,11 +655,11 @@ export class RoomManager {
             text: itemDef.name,
             color: '#ffe066'
           });
+          break;
         }
       }
     }
 
-    // Proiettili (oggetti lanciati)
     const remaining = [];
     for (const prj of room.projectiles) {
       if (now > prj.expiresAt) continue;
@@ -584,27 +672,33 @@ export class RoomManager {
 
       let hitTarget = null;
       for (const t of room.players.values()) {
-        if (t.id === prj.ownerId || !t.alive) continue;
+        if (t.id === prj.ownerId || !t.alive || now < t.ghostUntil) continue;
         if (Math.hypot(t.x - prj.x, t.y - prj.y) <= 28) {
           hitTarget = t;
           break;
         }
       }
       if (hitTarget) {
-        if (now < hitTarget.invulnUntil) {
-          this._emitCombat(room, { type: 'text', x: hitTarget.x, y: hitTarget.y - 34, text: 'SCUDO!', color: '#4dabf7' });
+        const owner = room.players.get(prj.ownerId);
+        if (prj.isSpecial) {
+          const mag = Math.hypot(prj.vx, prj.vy) || 1;
+          this._resolveSpecialHit(room, owner || hitTarget, hitTarget, prj.damage || 5, prj.vx / mag, prj.vy / mag, now, arena);
         } else {
           const itemDef = getItemById(prj.itemId);
-          let delta = itemDef.effectsByCharacter[hitTarget.characterId] ?? -3;
-          if (prj.charged && delta < 0) delta -= 1;
-          this._applyDeltaHp(room, hitTarget, delta, now, 'item');
-          this._emitCombat(room, {
-            type: 'text',
-            x: hitTarget.x,
-            y: hitTarget.y - 52,
-            text: itemDef.name,
-            color: delta >= 0 ? '#8ce99a' : '#ffc078'
-          });
+          const delta = itemDef.effectsByCharacter?.[hitTarget.characterId] ?? -3;
+          if (delta < 0 && now < hitTarget.reflectUntil && owner && owner.alive && now >= owner.ghostUntil) {
+            this._emitCombat(room, { type: 'text', x: hitTarget.x, y: hitTarget.y - 42, text: 'RIFLESSO!', color: '#ff922b' });
+            this._applyDeltaHp(room, owner, delta, now, 'item');
+          } else {
+            this._applyDeltaHp(room, hitTarget, delta, now, 'item');
+            this._emitCombat(room, {
+              type: 'text',
+              x: hitTarget.x,
+              y: hitTarget.y - 52,
+              text: itemDef.name,
+              color: delta >= 0 ? '#8ce99a' : '#ffc078'
+            });
+          }
         }
         continue;
       }
@@ -612,7 +706,7 @@ export class RoomManager {
     }
     room.projectiles = remaining;
 
-    if (this._checkVictory(room, now)) return;
+    if (this._checkVictory(room)) return;
 
     this.io.to(room.code).emit(EVENTS.GAME_SNAPSHOT, {
       timeLeftMs: room.timeLeftMs,
@@ -630,7 +724,10 @@ export class RoomManager {
         alive: p.alive,
         heldItemId: p.heldItemId,
         specialCharge: Math.floor(p.specialCharge),
-        invuln: now < p.invulnUntil,
+        autoGuard: now < p.autoGuardUntil,
+        ghost: now < p.ghostUntil,
+        reflect: now < p.reflectUntil,
+        stunned: now < p.stunUntil,
         hitFlash: now < p.hitFlashUntil,
         actionState: p.actionState
       }))

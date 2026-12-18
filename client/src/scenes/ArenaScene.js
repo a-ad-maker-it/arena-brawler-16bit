@@ -3,6 +3,7 @@ import { WORLD, EVENTS } from '../../../shared/protocol.js';
 import { registerAllTextures } from '../sprites.js';
 import { net } from '../net.js';
 import { OfflineSim } from '../offlineSim.js';
+import { sfx } from '../audio.js';
 import arenas from '../../../shared/arenas.json';
 import items from '../../../shared/items.json';
 import characters from '../../../shared/characters.json';
@@ -178,6 +179,7 @@ export class ArenaScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(451);
 
     this.input.on('pointerdown', (pointer) => {
+      sfx.unlock();
       const px = pointer.x;
       const py = pointer.y;
       if (Phaser.Math.Distance.Between(px, py, ax, ay) <= 50 && this.attPointerId === null) {
@@ -258,11 +260,13 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   _triggerAttack() {
+    sfx.unlock();
     if (this.offlineSim) this.offlineSim.attack();
     else net.emit(EVENTS.PLAYER_ATTACK);
   }
 
   _triggerSpecialOrItem(charged) {
+    sfx.unlock();
     if (this.offlineSim) this.offlineSim.specialOrItem(this.offlineSim.getLocal(), charged);
     else net.emit(EVENTS.PLAYER_SPECIAL_OR_ITEM, { charged });
   }
@@ -312,7 +316,7 @@ export class ArenaScene extends Phaser.Scene {
     const blocking = this.attBlocking || kbBlocking;
 
     if (this.offlineSim) {
-      this.offlineSim.setInput(mx, my, blocking);
+      this.offlineSim.setInput(mx, my, blocking, now);
       this.latestSnapshot = this.offlineSim.step(delta / 1000, now);
     } else {
       const changed = Math.abs(mx - this.lastSentInput.mx) > 0.05 ||
@@ -344,40 +348,70 @@ export class ArenaScene extends Phaser.Scene {
       if (!v) {
         const container = this.add.container(p.x, p.y);
         const shadow = this.add.ellipse(0, 22, 34, 12, 0x111118, 0.28);
-        const aura = this.add.circle(0, 0, 28, 0x74c0fc, 0).setStrokeStyle(3, 0x74c0fc, 0);
+        const aura = this.add.circle(0, 0, 29, 0x74c0fc, 0).setStrokeStyle(3, 0x74c0fc, 0);
         const sprite = this.add.image(0, 0, `${p.characterId}_idle`).setScale(3);
-        const nameTxt = this.add.text(0, -39, p.name, {
+        const nameTxt = this.add.text(0, -40, p.name, {
           fontSize: '10px', fontStyle: 'bold',
           color: p.id === this.localId ? '#ffd43b' : '#ffffff',
           stroke: '#111118', strokeThickness: 3
         }).setOrigin(0.5);
-        const hpBg = this.add.rectangle(0, -29, 40, 6, 0x111118, 0.9);
-        const hpFill = this.add.rectangle(-20, -29, 40, 4, 0x40c057, 1).setOrigin(0, 0.5);
+        const hpBg = this.add.rectangle(0, -29, 44, 7, 0x111118, 0.9);
+        const hpFill = this.add.rectangle(-22, -29, 44, 5, 0x40c057, 1).setOrigin(0, 0.5);
         const heldIcon = this.add.image(18, -10, 'item_hamburger').setScale(1.15).setVisible(false);
 
         container.add([shadow, aura, sprite, heldIcon, hpBg, hpFill, nameTxt]);
-        v = { container, aura, sprite, nameTxt, hpFill, heldIcon };
+        v = { container, aura, sprite, nameTxt, hpFill, heldIcon, slashArc: null };
         this.playerViews.set(p.id, v);
       }
 
       v.container.setPosition(p.x, p.y).setDepth(p.y).setVisible(p.alive);
       if (!p.alive) continue;
 
-      const anim = p.actionState === 'attack' ? 'attack'
+      // Trasparenza di Giovi ("Sempre Presente")
+      v.container.setAlpha(p.ghost ? 0.35 : 1);
+
+      const isAttack = p.actionState === 'attack';
+      const anim = isAttack ? 'attack'
         : p.actionState === 'block' ? 'block'
-        : (p.actionState === 'walk' && Math.floor(time / 140) % 2 === 1) ? 'walk'
+        : (p.actionState === 'walk' && Math.floor(time / 160) % 2 === 1) ? 'walk'
         : 'idle';
 
       v.sprite.setTexture(`${p.characterId}_${anim}`);
       v.sprite.setFlipX(p.facing < 0);
-      v.sprite.setTint(p.hitFlash ? 0xff8787 : 0xffffff);
+
+      if (p.hitFlash) v.sprite.setTint(0xff8787);
+      else if (p.stunned) v.sprite.setTint(0xadb5bd);
+      else v.sprite.setTint(0xffffff);
+
+      if (isAttack) {
+        const dir = p.facing < 0 ? -1 : 1;
+        v.sprite.setPosition(dir * 10, -1).setScale(3.55, 2.82);
+        if (!v.slashArc) {
+          v.slashArc = this.add.arc(dir * 26, 2, 22, -55, 55, false, 0xfff3bf, 0.85)
+            .setStrokeStyle(4, 0xffd43b, 1);
+          v.container.add(v.slashArc);
+        }
+        v.slashArc
+          .setPosition(dir * 26, 2)
+          .setRotation(dir < 0 ? Math.PI : 0)
+          .setVisible(true);
+      } else {
+        v.sprite.setPosition(0, 0).setScale(3, 3);
+        if (v.slashArc) v.slashArc.setVisible(false);
+      }
 
       const ratio = Math.max(0, p.hp / p.maxHp);
-      v.hpFill.width = 40 * ratio;
+      v.hpFill.width = 44 * ratio;
       v.hpFill.setFillStyle(ratio > 0.5 ? 0x40c057 : ratio > 0.25 ? 0xfab005 : 0xfa5252);
 
-      if (p.invuln) {
-        v.aura.setFillStyle(0x4dabf7, 0.22).setStrokeStyle(3, 0xa5d8ff, 0.95);
+      // Aure visive per le speciali attive e parata
+      if (p.reflect) {
+        const pulse = 0.22 + Math.sin(time / 90) * 0.1;
+        v.aura.setFillStyle(0xff6b6b, pulse).setStrokeStyle(4, 0xff922b, 0.95);
+      } else if (p.autoGuard) {
+        v.aura.setFillStyle(0x4dabf7, 0.22).setStrokeStyle(4, 0xffe066, 0.95);
+      } else if (p.ghost) {
+        v.aura.setFillStyle(0xa5d8ff, 0.18).setStrokeStyle(2, 0xd0ebff, 0.8);
       } else if (p.actionState === 'block') {
         v.aura.setFillStyle(0xffd43b, 0.14).setStrokeStyle(2, 0xffd43b, 0.75);
       } else {
@@ -408,15 +442,29 @@ export class ArenaScene extends Phaser.Scene {
     const seenItems = new Set();
     for (const it of snap.groundItems || []) {
       seenItems.add(it.id);
-      let sp = this.itemViews.get(it.id);
-      if (!sp) {
-        sp = this.add.image(it.x, it.y, `item_${it.itemId}`).setScale(2.1).setDepth(it.y);
-        this.itemViews.set(it.id, sp);
+      let view = this.itemViews.get(it.id);
+      if (!view) {
+        const def = getItem(it.itemId);
+        const cont = this.add.container(it.x, it.y).setDepth(it.y);
+        const ringColor = def.mode === 'instant'
+          ? (def.instantDelta > 0 ? 0x40c057 : 0xe03131)
+          : 0xffd43b;
+        const ring = this.add.circle(0, 8, 17, ringColor, 0.22).setStrokeStyle(2, ringColor, 0.85);
+        const sp = this.add.image(0, -56, `item_${it.itemId}`).setScale(2.1);
+        cont.add([ring, sp]);
+        // Animazione di caduta dall'alto quando spawna l'oggetto
+        this.tweens.add({ targets: sp, y: 0, duration: 360, ease: 'Bounce.easeOut' });
+        view = { cont, sp, dropped: false };
+        this.time.delayedCall(380, () => { view.dropped = true; });
+        this.itemViews.set(it.id, view);
       }
-      sp.setPosition(it.x, it.y + Math.sin(time / 220 + it.x) * 3);
+      if (view.dropped) {
+        view.sp.y = Math.sin(time / 220 + it.x) * 3;
+      }
+      view.cont.setPosition(it.x, it.y).setDepth(it.y);
     }
-    for (const [id, sp] of this.itemViews.entries()) {
-      if (!seenItems.has(id)) { sp.destroy(); this.itemViews.delete(id); }
+    for (const [id, view] of this.itemViews.entries()) {
+      if (!seenItems.has(id)) { view.cont.destroy(); this.itemViews.delete(id); }
     }
 
     const seenPrj = new Set();
@@ -424,10 +472,19 @@ export class ArenaScene extends Phaser.Scene {
       seenPrj.add(prj.id);
       let sp = this.projViews.get(prj.id);
       if (!sp) {
-        sp = this.add.image(prj.x, prj.y, `item_${prj.itemId}`).setScale(prj.charged ? 2.4 : 1.9).setDepth(420);
+        if (prj.isSpecial) {
+          sp = this.add.circle(prj.x, prj.y, 9, 0xfff3bf, 1)
+            .setStrokeStyle(3, 0x0b7285, 1)
+            .setDepth(420);
+        } else {
+          sp = this.add.image(prj.x, prj.y, `item_${prj.itemId}`)
+            .setScale(prj.charged ? 2.3 : 1.9)
+            .setDepth(420);
+        }
         this.projViews.set(prj.id, sp);
       }
-      sp.setPosition(prj.x, prj.y).setRotation(time / 90);
+      sp.setPosition(prj.x, prj.y);
+      if (!prj.isSpecial) sp.setRotation(time / 90);
     }
     for (const [id, sp] of this.projViews.entries()) {
       if (!seenPrj.has(id)) { sp.destroy(); this.projViews.delete(id); }
@@ -436,11 +493,57 @@ export class ArenaScene extends Phaser.Scene {
 
   _handleCombatEvent(ev) {
     if (ev.type === 'text') {
-      const t = this.add.text(ev.x, ev.y, ev.text, {
-        fontSize: '13px', fontStyle: 'bold', color: ev.color || '#ffffff', stroke: '#111118', strokeThickness: 3
+      const raw = String(ev.text || '');
+      const txt = raw.toUpperCase();
+      const isBlock = txt.includes('PARATA') || txt.includes('DIFESA');
+      const isReflect = txt.includes('RIFLESSO') || txt.includes('CONTRACCOLPO');
+      const isClash = txt.includes('STALLO') || txt.includes('CLASH') || txt.includes('SBILANCIATO');
+      const isHeal = txt.includes('CURA') || txt.includes('BIRRA') || txt.includes('+');
+      const isKo = txt.includes('K.O');
+      const isPickup = txt.includes('OGG') || txt.includes('HAMBURGER') || txt.includes('CIABATTA');
+
+      if (isReflect) {
+        sfx.clash();
+        const burst = this.add.circle(ev.x, ev.y, 16, 0xff922b, 0.35)
+          .setStrokeStyle(4, 0xff6b6b, 0.95).setDepth(595);
+        this.tweens.add({ targets: burst, scale: 2.2, alpha: 0, duration: 260, onComplete: () => burst.destroy() });
+      } else if (isBlock) {
+        sfx.block();
+        const shield = this.add.circle(ev.x, ev.y, 16, 0x74c0fc, 0.25)
+          .setStrokeStyle(4, 0xffe066, 0.95).setDepth(590);
+        this.tweens.add({ targets: shield, scale: 1.9, alpha: 0, duration: 240, onComplete: () => shield.destroy() });
+      } else if (isClash) {
+        sfx.clash();
+        const spark = this.add.star(ev.x, ev.y, 6, 10, 24, 0xfff3bf, 0.95).setDepth(595);
+        this.tweens.add({ targets: spark, angle: 90, scale: 1.5, alpha: 0, duration: 240, onComplete: () => spark.destroy() });
+      } else if (isHeal) {
+        sfx.heal();
+        const ring = this.add.circle(ev.x, ev.y, 14, 0x40c057, 0.25)
+          .setStrokeStyle(3, 0x69db7c, 0.9).setDepth(590);
+        this.tweens.add({ targets: ring, scale: 2.1, alpha: 0, duration: 360, onComplete: () => ring.destroy() });
+      } else if (isKo) {
+        sfx.ko();
+        const blast = this.add.circle(ev.x, ev.y, 18, 0xff6b6b, 0.45).setDepth(595);
+        this.tweens.add({ targets: blast, scale: 2.8, alpha: 0, duration: 420, onComplete: () => blast.destroy() });
+      } else if (isPickup) {
+        sfx.pickup();
+      } else {
+        sfx.hit();
+        const flash = this.add.circle(ev.x, ev.y, 12, 0xff8787, 0.55)
+          .setStrokeStyle(3, 0xffffff, 0.9).setDepth(590);
+        this.tweens.add({ targets: flash, scale: 2.2, alpha: 0, duration: 190, onComplete: () => flash.destroy() });
+      }
+
+      const t = this.add.text(ev.x, ev.y, raw, {
+        fontSize: isKo ? '16px' : '13px',
+        fontStyle: 'bold',
+        color: isBlock ? '#ffe066' : (ev.color || '#ffffff'),
+        stroke: '#111118',
+        strokeThickness: 3
       }).setOrigin(0.5).setDepth(600);
-      this.tweens.add({ targets: t, y: ev.y - 28, alpha: 0, duration: 750, onComplete: () => t.destroy() });
+      this.tweens.add({ targets: t, y: ev.y - 30, alpha: 0, duration: 750, onComplete: () => t.destroy() });
     } else if (ev.type === 'special') {
+      sfx.special();
       const ring = this.add.circle(ev.x, ev.y, 18, Phaser.Display.Color.HexStringToColor(ev.color || '#ffd43b').color, 0.35).setDepth(410);
       this.tweens.add({ targets: ring, radius: ev.range || 90, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
       const label = this.add.text(ev.x, ev.y - 54, ev.name.toUpperCase(), {

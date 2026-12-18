@@ -22,7 +22,7 @@ export class OfflineSim {
     this.timeLeftMs = timerSec > 0 ? timerSec * 1000 : -1;
     this.groundItems = [];
     this.projectiles = [];
-    this.lastItemSpawnAt = performance.now() - WORLD.ITEM_SPAWN_MS + 2200;
+    this.lastItemSpawnAt = performance.now() - WORLD.ITEM_SPAWN_MS + 2000;
     this.nextId = 1;
     this.over = false;
 
@@ -43,12 +43,17 @@ export class OfflineSim {
         moveX: 0,
         moveY: 0,
         blocking: false,
+        blockStartedAt: 0,
+        blockLockUntil: 0,
         hp: ch.maxHp,
         maxHp: ch.maxHp,
         alive: true,
         heldItemId: null,
         specialCharge: 30,
-        invulnUntil: 0,
+        autoGuardUntil: 0,
+        ghostUntil: 0,
+        reflectUntil: 0,
+        stunUntil: 0,
         attackAnimUntil: 0,
         hitFlashUntil: 0,
         lastAttackAt: 0,
@@ -62,29 +67,54 @@ export class OfflineSim {
     return this.players[0];
   }
 
-  setInput(mx, my, blocking) {
+  _addCharge(p, amount) {
+    if (!p || !p.alive) return;
+    p.specialCharge = clamp(p.specialCharge + amount, 0, 100);
+  }
+
+  _push(target, dirX, dirY, dist) {
+    const pushed = moveWithObstacles(target.x, target.y, dirX * dist, dirY * dist, this.arena);
+    target.x = pushed.x;
+    target.y = pushed.y;
+  }
+
+  setInput(mx, my, blocking, now = performance.now()) {
     const p = this.getLocal();
     if (!p || !p.alive) return;
     const m = Math.hypot(mx, my);
     p.moveX = m > 1 ? mx / m : mx;
     p.moveY = m > 1 ? my / m : my;
-    p.blocking = Boolean(blocking);
+
+    if (now < p.stunUntil || now < p.ghostUntil) {
+      p.blocking = false;
+      p.blockStartedAt = 0;
+    } else if (blocking && now >= p.blockLockUntil) {
+      if (!p.blocking) p.blockStartedAt = now;
+      p.blocking = true;
+    } else {
+      p.blocking = false;
+      p.blockStartedAt = 0;
+    }
+
     if (Math.abs(p.moveX) > 0.15) p.facing = p.moveX > 0 ? 1 : -1;
   }
 
   attack(actor = this.getLocal(), now = performance.now()) {
     if (!actor || !actor.alive || this.over) return;
+    if (now < actor.stunUntil || now < actor.ghostUntil) return;
     if (now - actor.lastAttackAt < WORLD.ATTACK_COOLDOWN_MS) return;
+
     actor.lastAttackAt = now;
     actor.blocking = false;
-    actor.attackAnimUntil = now + 180;
+    actor.blockStartedAt = 0;
+    actor.attackAnimUntil = now + 260;
 
     let dx = actor.facing;
     let dy = 0;
     let nearest = null;
-    let bestD = 92;
+    let bestD = 76;
     for (const o of this.players) {
-      if (o.id === actor.id || !o.alive) continue;
+      if (o.id === actor.id || !o.alive || now < o.ghostUntil) continue;
       const d = Math.hypot(o.x - actor.x, o.y - actor.y);
       if (d < bestD) { bestD = d; nearest = o; }
     }
@@ -97,49 +127,69 @@ export class OfflineSim {
     actor.x = stepped.x;
     actor.y = stepped.y;
 
+    let landedHit = false;
     for (const t of this.players) {
-      if (t.id === actor.id || !t.alive) continue;
+      if (t.id === actor.id || !t.alive || now < t.ghostUntil) continue;
       const d = Math.hypot(t.x - actor.x, t.y - actor.y);
       if (d <= WORLD.ATTACK_RANGE) {
-        if (now < t.invulnUntil) {
-          this.onCombatEvent({ type: 'text', x: t.x, y: t.y - 34, text: 'SCUDO!', color: '#4dabf7' });
-        } else if (t.blocking) {
-          this.onCombatEvent({ type: 'text', x: t.x, y: t.y - 34, text: 'PARATA', color: '#ffd43b' });
+        const nx = d > 1 ? (t.x - actor.x) / d : actor.facing;
+        const ny = d > 1 ? (t.y - actor.y) / d : 0;
+
+        if (now < t.reflectUntil) {
+          this.onCombatEvent({ type: 'text', x: t.x, y: t.y - 42, text: 'RIFLESSO!', color: '#ff922b' });
+          this._deltaHp(actor, -WORLD.ATTACK_DAMAGE, now, 'special');
+          this._push(actor, -nx, -ny, 24);
+          actor.stunUntil = now + 450;
+          continue;
+        }
+
+        const isGuarding = t.blocking || now < t.autoGuardUntil;
+        if (isGuarding) {
+          this.onCombatEvent({ type: 'text', x: t.x, y: t.y - 34, text: 'PARATA!', color: '#ffd43b' });
+          this._addCharge(t, WORLD.PARRY_CHARGE_BONUS);
+          actor.stunUntil = now + WORLD.PARRY_STUN_MS;
+          actor.blocking = false;
+          this._push(actor, -nx, -ny, 22);
+          this.onCombatEvent({ type: 'text', x: actor.x, y: actor.y - 46, text: 'SBILANCIATO', color: '#ced4da' });
         } else {
           this._deltaHp(t, -WORLD.ATTACK_DAMAGE, now, 'hit');
-          const px = d > 1 ? ((t.x - actor.x) / d) * 14 : actor.facing * 14;
-          const py = d > 1 ? ((t.y - actor.y) / d) * 14 : 0;
-          const pushed = moveWithObstacles(t.x, t.y, px, py, this.arena);
-          t.x = pushed.x;
-          t.y = pushed.y;
+          this._push(t, nx, ny, 16);
+          landedHit = true;
         }
       }
     }
+    if (landedHit) this._addCharge(actor, WORLD.HIT_CHARGE_BONUS);
     this._checkVictory();
   }
 
   specialOrItem(actor = this.getLocal(), charged = false, now = performance.now()) {
     if (!actor || !actor.alive || this.over) return;
+    if (now < actor.stunUntil || now < actor.ghostUntil) return;
+
+    // 1) Oggetto in mano (Hamburger o Ciabatta)
     if (actor.heldItemId) {
       const itemId = actor.heldItemId;
       actor.heldItemId = null;
-      const dir = this._aimDir(actor);
+      const dir = this._aimDir(actor, now);
+      actor.facing = dir.x >= 0 ? 1 : -1;
       const speed = charged ? WORLD.ITEM_CHARGED_SPEED : WORLD.ITEM_THROW_SPEED;
       this.projectiles.push({
         id: `prj_${this.nextId++}`,
         ownerId: actor.id,
         itemId,
+        isSpecial: false,
         x: actor.x + dir.x * 26,
         y: actor.y + dir.y * 26,
         vx: dir.x * speed,
         vy: dir.y * speed,
-        charged,
+        charged: Boolean(charged),
         expiresAt: now + 2600
       });
-      this.onCombatEvent({ type: 'text', x: actor.x, y: actor.y - 38, text: charged ? 'LANCIO FORTE!' : 'LANCIO!', color: '#ffa94d' });
+      this.onCombatEvent({ type: 'text', x: actor.x, y: actor.y - 38, text: charged ? 'LANCIO VELOCE!' : 'LANCIO!', color: '#ffa94d' });
       return;
     }
 
+    // 2) Mossa Speciale
     if (actor.specialCharge < 100) {
       if (!actor.isBot) {
         this.onCombatEvent({ type: 'text', x: actor.x, y: actor.y - 36, text: `${Math.floor(actor.specialCharge)}%`, color: '#ced4da' });
@@ -149,44 +199,106 @@ export class OfflineSim {
 
     actor.specialCharge = 0;
     actor.blocking = false;
+    actor.blockStartedAt = 0;
     actor.attackAnimUntil = now + 320;
+
     const ch = getChar(actor.characterId);
     const sp = ch.special;
-    this.onCombatEvent({ type: 'special', x: actor.x, y: actor.y, color: ch.color, name: sp.name, range: sp.range || 70, specialType: sp.type });
+    this.onCombatEvent({
+      type: 'special',
+      x: actor.x,
+      y: actor.y,
+      color: ch.color,
+      name: sp.name,
+      range: sp.range || 80,
+      specialType: sp.type
+    });
 
-    if (sp.type === 'invulnerable') {
-      actor.invulnUntil = now + (sp.durationMs || WORLD.INVULN_DEFAULT_MS);
-      this.onCombatEvent({ type: 'text', x: actor.x, y: actor.y - 40, text: 'INVULNERABILE!', color: '#74c0fc' });
+    if (sp.type === 'auto_guard') {
+      actor.autoGuardUntil = now + (sp.durationMs || 5000);
+      this.onCombatEvent({ type: 'text', x: actor.x, y: actor.y - 42, text: 'DIFESA AUTO 5S!', color: '#74c0fc' });
+    } else if (sp.type === 'ghost_phase') {
+      actor.ghostUntil = now + (sp.durationMs || 5000);
+      this.onCombatEvent({ type: 'text', x: actor.x, y: actor.y - 42, text: 'TRASPARENTE 5S!', color: '#a5d8ff' });
+    } else if (sp.type === 'reflect_counter') {
+      actor.reflectUntil = now + (sp.durationMs || 5000);
+      this.onCombatEvent({ type: 'text', x: actor.x, y: actor.y - 42, text: 'CONTRACCOLPO 5S!', color: '#ff922b' });
+    } else if (sp.type === 'heal') {
+      this._deltaHp(actor, sp.heal || 5, now, 'heal');
+    } else if (sp.type === 'ranged_pierce') {
+      const dir = this._aimDir(actor, now);
+      actor.facing = dir.x >= 0 ? 1 : -1;
+      const speed = 640;
+      const lifeMs = Math.round(((sp.range || 380) / speed) * 1000);
+      this.projectiles.push({
+        id: `prj_${this.nextId++}`,
+        ownerId: actor.id,
+        itemId: 'tappo',
+        isSpecial: true,
+        damage: sp.damage || 5,
+        breaksBlock: true,
+        x: actor.x + dir.x * 26,
+        y: actor.y + dir.y * 26,
+        vx: dir.x * speed,
+        vy: dir.y * speed,
+        charged: true,
+        expiresAt: now + lifeMs
+      });
     } else if (sp.type === 'dash_slam') {
-      const dir = this._aimDir(actor);
+      const dir = this._aimDir(actor, now);
+      actor.facing = dir.x >= 0 ? 1 : -1;
       const sx = actor.x, sy = actor.y;
       const end = moveWithObstacles(actor.x, actor.y, dir.x * sp.range, dir.y * sp.range, this.arena);
       actor.x = end.x; actor.y = end.y;
       for (const t of this.players) {
-        if (t.id === actor.id || !t.alive || now < t.invulnUntil) continue;
-        if (Math.min(Math.hypot(t.x - (sx + actor.x) / 2, t.y - (sy + actor.y) / 2), Math.hypot(t.x - actor.x, t.y - actor.y)) <= 58) {
-          this._deltaHp(t, -(sp.damage + (charged ? 1 : 0)), now, 'special');
+        if (t.id === actor.id || !t.alive || now < t.ghostUntil) continue;
+        const dMid = Math.hypot(t.x - (sx + actor.x) / 2, t.y - (sy + actor.y) / 2);
+        const dEnd = Math.hypot(t.x - actor.x, t.y - actor.y);
+        if (Math.min(dMid, dEnd) <= 54) {
+          this._resolveSpecialHit(actor, t, sp.damage || 5, dir.x, dir.y, now);
         }
       }
-    } else {
+    } else if (sp.type === 'melee_heavy') {
       for (const t of this.players) {
-        if (t.id === actor.id || !t.alive || now < t.invulnUntil) continue;
-        if (Math.hypot(t.x - actor.x, t.y - actor.y) <= sp.range) {
-          this._deltaHp(t, -(sp.damage + (charged ? 1 : 0)), now, 'special');
+        if (t.id === actor.id || !t.alive || now < t.ghostUntil) continue;
+        const d = Math.hypot(t.x - actor.x, t.y - actor.y);
+        if (d <= (sp.range || 68)) {
+          const nx = d > 1 ? (t.x - actor.x) / d : actor.facing;
+          const ny = d > 1 ? (t.y - actor.y) / d : 0;
+          this._resolveSpecialHit(actor, t, sp.damage || 5, nx, ny, now);
         }
       }
     }
     this._checkVictory();
   }
 
-  _aimDir(actor) {
-    let best = null, bestD = 360;
+  _resolveSpecialHit(actor, target, damage, nx, ny, now) {
+    if (now < target.reflectUntil) {
+      this.onCombatEvent({ type: 'text', x: target.x, y: target.y - 42, text: 'RIFLESSO!', color: '#ff922b' });
+      this._deltaHp(actor, -damage, now, 'special');
+      this._push(actor, -nx, -ny, 28);
+      return;
+    }
+    if (target.blocking || now < target.autoGuardUntil) {
+      target.blocking = false;
+      this.onCombatEvent({ type: 'text', x: target.x, y: target.y - 50, text: 'GUARDIA ROTTA!', color: '#ff8787' });
+    }
+    this._deltaHp(target, -damage, now, 'special');
+    this._push(target, nx, ny, 30);
+  }
+
+  _aimDir(actor, now) {
+    let best = null, bestD = 380;
     for (const o of this.players) {
-      if (o.id === actor.id || !o.alive) continue;
+      if (o.id === actor.id || !o.alive || now < o.ghostUntil) continue;
       const d = Math.hypot(o.x - actor.x, o.y - actor.y);
       if (d < bestD) { bestD = d; best = o; }
     }
     if (best && bestD > 1) return { x: (best.x - actor.x) / bestD, y: (best.y - actor.y) / bestD };
+    if (Math.hypot(actor.moveX, actor.moveY) > 0.2) {
+      const m = Math.hypot(actor.moveX, actor.moveY);
+      return { x: actor.moveX / m, y: actor.moveY / m };
+    }
     return { x: actor.facing, y: 0 };
   }
 
@@ -194,13 +306,14 @@ export class OfflineSim {
     if (!t.alive) return;
     t.hp = clamp(t.hp + delta, 0, t.maxHp);
     if (delta < 0) {
-      t.hitFlashUntil = now + 180;
+      t.hitFlashUntil = now + 200;
       this.onCombatEvent({ type: 'text', x: t.x, y: t.y - 34, text: `${delta}`, color: src === 'special' ? '#ff6b6b' : '#fff4e6' });
     } else if (delta > 0) {
       this.onCombatEvent({ type: 'text', x: t.x, y: t.y - 34, text: `+${delta} CURA!`, color: '#51cf66' });
     }
     if (t.hp <= 0) {
       t.alive = false;
+      t.blocking = false;
       this.onCombatEvent({ type: 'text', x: t.x, y: t.y - 46, text: 'K.O.!', color: '#ffd43b' });
     }
   }
@@ -231,25 +344,54 @@ export class OfflineSim {
       if (!p.alive) continue;
       if (p.isBot) this._runBot(p, now);
 
+      // Limite durata parata manuale (anti-camper)
+      if (p.blocking && p.blockStartedAt > 0 && now - p.blockStartedAt >= WORLD.BLOCK_MAX_MS) {
+        p.blocking = false;
+        p.blockStartedAt = 0;
+        p.blockLockUntil = now + WORLD.BLOCK_COOLDOWN_MS;
+        this.onCombatEvent({ type: 'text', x: p.x, y: p.y - 38, text: 'GUARDIA STANCHA', color: '#ced4da' });
+      }
+
       const ch = getChar(p.characterId);
       const inSand = isInQuicksand(p.x, p.y, this.arena);
-      const speed = WORLD.BASE_SPEED * ch.speedMult * (inSand ? WORLD.QUICKSAND_MULT : 1) * (p.blocking ? 0.35 : 1);
+      const stunMult = now < p.stunUntil ? 0.25 : 1;
+      const blockMult = p.blocking ? 0.35 : 1;
+      const speed = WORLD.BASE_SPEED * (ch.speedMult || 1) * (inSand ? WORLD.QUICKSAND_MULT : 1) * blockMult * stunMult;
       const moved = moveWithObstacles(p.x, p.y, p.moveX * speed * dt, p.moveY * speed * dt, this.arena);
       p.x = moved.x; p.y = moved.y;
+
       if (p.specialCharge < 100) {
         p.specialCharge = clamp(p.specialCharge + (100 / ch.special.chargeSec) * dt, 0, 100);
       }
-      if (now < p.attackAnimUntil) p.actionState = 'attack';
+
+      if (now < p.stunUntil) p.actionState = 'stun';
+      else if (now < p.attackAnimUntil) p.actionState = 'attack';
       else if (p.blocking) p.actionState = 'block';
       else if (Math.hypot(p.moveX, p.moveY) > 0.15) p.actionState = 'walk';
       else p.actionState = 'idle';
 
-      if (!p.heldItemId) {
-        const idx = this.groundItems.findIndex((g) => Math.hypot(g.x - p.x, g.y - p.y) < 34);
-        if (idx >= 0) {
-          const picked = this.groundItems.splice(idx, 1)[0];
-          p.heldItemId = picked.itemId;
-          this.onCombatEvent({ type: 'text', x: p.x, y: p.y - 36, text: getItem(picked.itemId).name, color: '#ffe066' });
+      // Raccolta oggetti (istantanei o da lanciare)
+      for (let i = this.groundItems.length - 1; i >= 0; i--) {
+        const g = this.groundItems[i];
+        if (Math.hypot(g.x - p.x, g.y - p.y) >= 34) continue;
+        const def = getItem(g.itemId);
+        if (def.mode === 'instant') {
+          if (now < p.ghostUntil && def.instantDelta < 0) continue;
+          this.groundItems.splice(i, 1);
+          this._deltaHp(p, def.instantDelta, now, def.instantDelta > 0 ? 'heal' : 'item');
+          this.onCombatEvent({
+            type: 'text',
+            x: p.x,
+            y: p.y - 52,
+            text: def.instantDelta > 0 ? `+${def.instantDelta} BIRRA!` : `${def.instantDelta} PICCANTE!`,
+            color: def.instantDelta > 0 ? '#69db7c' : '#ff6b6b'
+          });
+          break;
+        } else if (!p.heldItemId && now >= p.ghostUntil) {
+          this.groundItems.splice(i, 1);
+          p.heldItemId = g.itemId;
+          this.onCombatEvent({ type: 'text', x: p.x, y: p.y - 36, text: def.name, color: '#ffe066' });
+          break;
         }
       }
     }
@@ -263,16 +405,24 @@ export class OfflineSim {
       const hitObs = (this.arena.obstacles || []).some((o) => rectsOverlap(prj.x - 10, prj.y - 10, 20, 20, o.x, o.y, o.w, o.h));
       if (out || hitObs) continue;
 
-      const hit = this.players.find((t) => t.id !== prj.ownerId && t.alive && Math.hypot(t.x - prj.x, t.y - prj.y) <= 28);
+      const hit = this.players.find((t) =>
+        t.id !== prj.ownerId && t.alive && now >= t.ghostUntil && Math.hypot(t.x - prj.x, t.y - prj.y) <= 28
+      );
       if (hit) {
-        if (now < hit.invulnUntil) {
-          this.onCombatEvent({ type: 'text', x: hit.x, y: hit.y - 34, text: 'SCUDO!', color: '#4dabf7' });
+        const owner = this.players.find((o) => o.id === prj.ownerId);
+        if (prj.isSpecial) {
+          const mag = Math.hypot(prj.vx, prj.vy) || 1;
+          this._resolveSpecialHit(owner || hit, hit, prj.damage || 5, prj.vx / mag, prj.vy / mag, now);
         } else {
           const def = getItem(prj.itemId);
-          let delta = def.effectsByCharacter[hit.characterId] ?? -3;
-          if (prj.charged && delta < 0) delta -= 1;
-          this._deltaHp(hit, delta, now, 'item');
-          this.onCombatEvent({ type: 'text', x: hit.x, y: hit.y - 52, text: def.name, color: delta >= 0 ? '#8ce99a' : '#ffc078' });
+          const delta = def.effectsByCharacter?.[hit.characterId] ?? -3;
+          if (delta < 0 && now < hit.reflectUntil && owner && owner.alive && now >= owner.ghostUntil) {
+            this.onCombatEvent({ type: 'text', x: hit.x, y: hit.y - 42, text: 'RIFLESSO!', color: '#ff922b' });
+            this._deltaHp(owner, delta, now, 'item');
+          } else {
+            this._deltaHp(hit, delta, now, 'item');
+            this.onCombatEvent({ type: 'text', x: hit.x, y: hit.y - 52, text: def.name, color: delta >= 0 ? '#8ce99a' : '#ffc078' });
+          }
         }
         continue;
       }
@@ -285,38 +435,82 @@ export class OfflineSim {
 
   _runBot(bot, now) {
     if (now < bot.aiNextDecision) return;
-    bot.aiNextDecision = now + 260 + Math.random() * 240;
+    bot.aiNextDecision = now + 380 + Math.random() * 280;
+
+    if (now < bot.stunUntil) {
+      bot.moveX = 0; bot.moveY = 0; bot.blocking = false;
+      return;
+    }
+
+    // Cerca una birra vicina se ha perso vita
+    if (bot.hp < bot.maxHp - 8) {
+      const beer = this.groundItems.find((g) => g.itemId === 'birra');
+      if (beer) {
+        const bd = Math.hypot(beer.x - bot.x, beer.y - bot.y);
+        if (bd < 220 && bd > 1) {
+          bot.blocking = false;
+          bot.moveX = (beer.x - bot.x) / bd;
+          bot.moveY = (beer.y - bot.y) / bd;
+          bot.facing = bot.moveX >= 0 ? 1 : -1;
+          return;
+        }
+      }
+    }
 
     let target = null, bestD = 9999;
     for (const o of this.players) {
-      if (o.id === bot.id || !o.alive) continue;
+      if (o.id === bot.id || !o.alive || now < o.ghostUntil) continue;
       const d = Math.hypot(o.x - bot.x, o.y - bot.y);
       if (d < bestD) { bestD = d; target = o; }
     }
-    if (!target) return;
-
-    if (bot.heldItemId && bestD < 260 && Math.random() < 0.45) {
-      this.specialOrItem(bot, Math.random() < 0.3, now);
+    if (!target) {
+      bot.moveX = 0; bot.moveY = 0; bot.blocking = false;
       return;
     }
-    if (!bot.heldItemId && bot.specialCharge >= 100 && bestD < 130 && Math.random() < 0.5) {
+
+    if (now < bot.ghostUntil) {
+      // Giovi trasparente si riposiziona lontano dalla mischia
+      const d = Math.max(1, bestD);
+      bot.moveX = -(target.x - bot.x) / d;
+      bot.moveY = -(target.y - bot.y) / d;
+      bot.blocking = false;
+      return;
+    }
+
+    // Se il bersaglio è Fede in contraccolpo, evita di attaccarlo spesso
+    if (now < target.reflectUntil && bestD < 85 && Math.random() < 0.75) {
+      const d = Math.max(1, bestD);
+      bot.blocking = false;
+      bot.moveX = -(target.x - bot.x) / d;
+      bot.moveY = -(target.y - bot.y) / d;
+      return;
+    }
+
+    if (bot.heldItemId && bestD < 260 && Math.random() < 0.45) {
+      this.specialOrItem(bot, Math.random() < 0.35, now);
+      return;
+    }
+    if (!bot.heldItemId && bot.specialCharge >= 100 && bestD < 180 && Math.random() < 0.45) {
       this.specialOrItem(bot, false, now);
       return;
     }
 
-    if (bestD < 60) {
+    if (bestD < 64) {
       bot.moveX = 0; bot.moveY = 0;
-      if (Math.random() < 0.32) {
+      if (Math.random() < 0.38 && now >= bot.blockLockUntil) {
+        if (!bot.blocking) bot.blockStartedAt = now;
         bot.blocking = true;
       } else {
         bot.blocking = false;
+        bot.blockStartedAt = 0;
         this.attack(bot, now);
       }
     } else {
       bot.blocking = false;
+      bot.blockStartedAt = 0;
       const d = Math.max(1, bestD);
-      bot.moveX = (target.x - bot.x) / d + (Math.random() - 0.5) * 0.35;
-      bot.moveY = (target.y - bot.y) / d + (Math.random() - 0.5) * 0.35;
+      bot.moveX = (target.x - bot.x) / d + (Math.random() - 0.5) * 0.3;
+      bot.moveY = (target.y - bot.y) / d + (Math.random() - 0.5) * 0.3;
       const m = Math.hypot(bot.moveX, bot.moveY);
       bot.moveX /= m; bot.moveY /= m;
       bot.facing = bot.moveX >= 0 ? 1 : -1;
@@ -348,7 +542,10 @@ export class OfflineSim {
         alive: p.alive,
         heldItemId: p.heldItemId,
         specialCharge: Math.floor(p.specialCharge),
-        invuln: now < p.invulnUntil,
+        autoGuard: now < p.autoGuardUntil,
+        ghost: now < p.ghostUntil,
+        reflect: now < p.reflectUntil,
+        stunned: now < p.stunUntil,
         hitFlash: now < p.hitFlashUntil,
         actionState: p.actionState
       }))
