@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>16-bit Beat-'em-up Sprite Preview (Phaser 3 Ready)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #12141e;
+      --card: #1b1f2f;
+      --border: #2e3450;
+      --accent: #f4b942;
+      --text: #e8ecf7;
+      --muted: #98a2c0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--bg);
+      color: var(--text);
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; color: var(--accent); }
+    p.sub { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+    button, select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+    }
+    button.active { border-color: var(--accent); color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .card-title { font-weight: bold; font-size: 15px; }
+    .badge { font-size: 11px; color: var(--muted); }
+    .stage {
+      height: 196px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(to bottom, #262c44 0%, #262c44 74%, #3c3a4c 74%, #2c2a3a 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    canvas.sprite {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .meta {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .sheet-strip {
+      margin-top: 10px;
+      background: #141724;
+      border-radius: 6px;
+      padding: 6px;
+      overflow-x: auto;
+      text-align: center;
+    }
+    .sheet-strip img {
+      image-rendering: pixelated;
+      height: 64px;
+    }
+    .error {
+      background: #351b22;
+      border: 1px solid #8a3548;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <h1>16-bit Beat-'em-up Sprite Sheet Preview</h1>
+  <p class="sub">Carica automaticamente <code>output/manifest.json</code> (apri tramite <code>python -m http.server</code> dentro <code>sprite-pipeline/</code>).</p>
+
+  <div class="toolbar">
+    <button data-state="idle" class="active">idle (2f)</button>
+    <button data-state="walk">walk (2f)</button>
+    <button data-state="attack">attack (2f)</button>
+    <button data-state="block">block (1f)</button>
+    <button id="btn-sil">Modalità: Normale</button>
+    <button id="btn-flip">FlipX: Destra</button>
+    <label style="font-size:12px;color:var(--muted);">
+      Cartella output:
+      <select id="dir-select">
+        <option value="output">output (48x48)</option>
+        <option value="output_32">output_32 (32x32)</option>
+      </select>
+    </label>
+  </div>
+
+  <div id="app" class="grid"></div>
+
+  <script>
+    const STATE_FPS = { idle: 4, walk: 7, attack: 6, block: 4 };
+    let currentState = 'idle';
+    let useSilhouette = false;
+    let flipX = false;
+    let cards = [];
+
+    document.querySelectorAll('button[data-state]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('button[data-state]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentState = btn.dataset.state;
+      });
+    });
+
+    const btnSil = document.getElementById('btn-sil');
+    btnSil.addEventListener('click', () => {
+      useSilhouette = !useSilhouette;
+      btnSil.classList.toggle('active', useSilhouette);
+      btnSil.textContent = useSilhouette ? 'Modalità: Silhouette K.O.' : 'Modalità: Normale';
+    });
+
+    const btnFlip = document.getElementById('btn-flip');
+    btnFlip.addEventListener('click', () => {
+      flipX = !flipX;
+      btnFlip.classList.toggle('active', flipX);
+      btnFlip.textContent = flipX ? 'FlipX: Sinistra' : 'FlipX: Destra';
+    });
+
+    const dirSelect = document.getElementById('dir-select');
+    dirSelect.addEventListener('change', () => loadManifest(dirSelect.value));
+
+    async function loadManifest(baseDir) {
+      const app = document.getElementById('app');
+      app.innerHTML = '';
+      cards = [];
+      try {
+        const res = await fetch(`${baseDir}/manifest.json`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const manifest = await res.json();
+
+        for (const ch of manifest.characters) {
+          const [atlas, silAtlas] = await Promise.all([
+            fetch(`${baseDir}/${ch.atlas}`).then((r) => r.json()),
+            fetch(`${baseDir}/${ch.silhouetteAtlas}`).then((r) => r.json()),
+          ]);
+
+          const img = new Image();
+          img.src = `${baseDir}/${ch.sheet}`;
+          const silImg = new Image();
+          silImg.src = `${baseDir}/${ch.silhouetteSheet}`;
+
+          const card = document.createElement('div');
+          card.className = 'card';
+          const scale = ch.frameSize <= 32 ? 4 : 3;
+          card.innerHTML = `
+            <div class="card-header">
+              <span class="card-title">${ch.name} (<code>${ch.id}</code>)</span>
+              <span class="badge">${ch.frameSize}x${ch.frameSize}px · ${ch.traits.build}</span>
+            </div>
+            <div class="stage">
+              <canvas class="sprite" width="${ch.frameSize * scale}" height="${ch.frameSize * scale}"></canvas>
+            </div>
+            <div class="meta">
+              <b>Tratti:</b> capelli=${ch.traits.hair}, barba=${ch.traits.beard}, occhiali=${ch.traits.glasses}, tatuaggi=${(ch.traits.tattoos || []).join(', ') || 'nessuno'}<br/>
+              <b>Anims:</b> <code>${ch.id}_idle</code>, <code>${ch.id}_walk</code>, <code>${ch.id}_attack</code>, <code>${ch.id}_block</code>
+            </div>
+            <div class="sheet-strip">
+              <img src="${baseDir}/${ch.sheet}" alt="${ch.id} sheet" />
+            </div>
+          `;
+          app.appendChild(card);
+
+          cards.push({
+            ch,
+            atlas,
+            silAtlas,
+            img,
+            silImg,
+            scale,
+            ctx: card.querySelector('canvas').getContext('2d'),
+          });
+        }
+      } catch (err) {
+        app.innerHTML = `<div class="error">Impossibile leggere <code>${baseDir}/manifest.json</code> (${err.message}).<br/>Avvia un server locale dentro <code>sprite-pipeline/</code> con <code>python -m http.server 8000</code> e apri <code>http://localhost:8000/preview.html</code>.</div>`;
+      }
+    }
+
+    function tick(now) {
+      const fps = STATE_FPS[currentState] || 4;
+      const step = Math.floor((now / 1000) * fps);
+
+      for (const item of cards) {
+        const img = useSilhouette ? item.silImg : item.img;
+        const atlas = useSilhouette ? item.silAtlas : item.atlas;
+        if (!img.complete || img.naturalWidth === 0) continue;
+
+        const animKey = useSilhouette
+          ? item.ch.silhouetteAnimations[currentState]
+          : item.ch.animations[currentState];
+        const anim = atlas.animations[animKey];
+        const frameName = anim.frames[step % anim.frames.length];
+        const rect = atlas.frames[frameName].frame;
+
+        const { ctx, scale } = item;
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        ctx.save();
+        if (flipX) {
+          ctx.translate(ctx.canvas.width, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(
+          img,
+          rect.x,
+          rect.y,
+          rect.w,
+          rect.h,
+          0,
+          0,
+          rect.w * scale,
+          rect.h * scale
+        );
+        ctx.restore();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    loadManifest(dirSelect.value);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

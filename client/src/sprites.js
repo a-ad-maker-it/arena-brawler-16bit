@@ -774,6 +774,70 @@ export const ITEMS_ART = {
   }
 };
 
+const SPRITE_16BIT_BASE = '/sprites/16bit';
+const ANIM_DEFS_16BIT = [
+  { state: 'idle', count: 2, frameRate: 4, repeat: -1 },
+  { state: 'walk', count: 2, frameRate: 8, repeat: -1 },
+  { state: 'attack', count: 2, frameRate: 12, repeat: 0 },
+  { state: 'block', count: 1, frameRate: 6, repeat: 0 }
+];
+const _thumb16BitCache = new Map();
+
+export function preload16BitSprites(scene, charIds) {
+  for (const id of charIds) {
+    if (!scene.textures.exists(id)) {
+      scene.load.atlas(id, `${SPRITE_16BIT_BASE}/${id}.png`, `${SPRITE_16BIT_BASE}/${id}.json`);
+    }
+    const silKey = `${id}_silhouette`;
+    if (!scene.textures.exists(silKey)) {
+      scene.load.atlas(silKey, `${SPRITE_16BIT_BASE}/${silKey}.png`, `${SPRITE_16BIT_BASE}/${silKey}.json`);
+    }
+  }
+}
+
+export function has16BitSprite(scene, charId) {
+  return scene.textures.exists(charId) && scene.textures.get(charId).has(`${charId}_idle_0`);
+}
+
+export function register16BitAnimations(scene, charIds) {
+  for (const id of charIds) {
+    if (has16BitSprite(scene, id)) {
+      for (const def of ANIM_DEFS_16BIT) {
+        const key = `${id}_${def.state}`;
+        if (scene.anims.exists(key)) continue;
+        const frames = [];
+        for (let i = 0; i < def.count; i++) {
+          frames.push({ key: id, frame: `${id}_${def.state}_${i}` });
+        }
+        scene.anims.create({
+          key,
+          frames,
+          frameRate: def.frameRate,
+          repeat: def.repeat
+        });
+      }
+    }
+
+    const silKey = `${id}_silhouette`;
+    if (scene.textures.exists(silKey) && scene.textures.get(silKey).has(`${silKey}_idle_0`)) {
+      for (const def of ANIM_DEFS_16BIT) {
+        const key = `${silKey}_${def.state}`;
+        if (scene.anims.exists(key)) continue;
+        const frames = [];
+        for (let i = 0; i < def.count; i++) {
+          frames.push({ key: silKey, frame: `${silKey}_${def.state}_${i}` });
+        }
+        scene.anims.create({
+          key,
+          frames,
+          frameRate: def.frameRate,
+          repeat: def.repeat
+        });
+      }
+    }
+  }
+}
+
 export function registerAllTextures(scene) {
   for (const [charId, data] of Object.entries(CHARACTERS_ART)) {
     for (const anim of ['idle', 'walk', 'attack', 'block']) {
@@ -806,7 +870,7 @@ function createPixelTexture(scene, key, rows, palette) {
   tex.refresh();
 }
 
-export function renderCharacterThumbnail(canvas, charId, scale = 3) {
+function draw8BitFallbackThumbnail(canvas, charId, scale = 3) {
   const data = CHARACTERS_ART[charId];
   if (!data) return;
   canvas.width = 16 * scale;
@@ -822,5 +886,45 @@ export function renderCharacterThumbnail(canvas, charId, scale = 3) {
       ctx.fillStyle = data.palette[ch];
       ctx.fillRect(x * scale, y * scale, scale, scale);
     }
+  }
+}
+
+function draw16BitIdleFrame(canvas, img) {
+  const frameSize = img.naturalHeight || 48;
+  canvas.width = frameSize;
+  canvas.height = frameSize;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, frameSize, frameSize);
+  ctx.drawImage(img, 0, 0, frameSize, frameSize, 0, 0, frameSize, frameSize);
+}
+
+export function renderCharacterThumbnail(canvas, charId, scale = 3) {
+  // Draw instant fallback first, then replace with crisp 16-bit idle_0 frame from /sprites/16bit/
+  draw8BitFallbackThumbnail(canvas, charId, scale);
+
+  let cached = _thumb16BitCache.get(charId);
+  if (!cached) {
+    const img = new Image();
+    img.src = `${SPRITE_16BIT_BASE}/${charId}.png`;
+    cached = { img, loaded: false, failed: false, listeners: [] };
+    img.onload = () => {
+      cached.loaded = true;
+      for (const fn of cached.listeners) fn();
+      cached.listeners = [];
+    };
+    img.onerror = () => {
+      cached.failed = true;
+      cached.listeners = [];
+    };
+    _thumb16BitCache.set(charId, cached);
+  }
+
+  if (cached.loaded) {
+    draw16BitIdleFrame(canvas, cached.img);
+  } else if (!cached.failed) {
+    cached.listeners.push(() => {
+      if (canvas.isConnected) draw16BitIdleFrame(canvas, cached.img);
+    });
   }
 }

@@ -1,0 +1,146 @@
+{
+  "characters": [
+    {
+      "id": "sasha",
+      "name": "Sasha",
+      "photo": "sasha.jpg",
+      "build": "heavy",
+      "skin_tone": "auto",
+      "hair": { "style": "short", "color": "auto" },
+      "beard": { "style": "full", "color": "auto" },
+      "glasses": { "style": "none" },
+      "tattoos": [],
+      "outfit": {
+        "top_color": "#c92a2a",
+        "sleeves": "short",
+        "pants_color": "#2f3542",
+        "shoes_color": "#4a3228",
+        "accent_color": "#ffe066"
+      },
+      "head_mode": "photo_portrait"
+    },
+    {
+      "id": "stefano",
+      "name": "Stefano",
+      "photo": "Stefano.jpg",
+      "build": "average",
+      "skin_tone": "auto",
+      "hair": { "style": "short", "color": "auto" },
+      "beard": { "style": "none" },
+      "glasses": { "style": "none" },
+      "tattoos": [],
+      "outfit": {
+        "top_color": "#2f9e44",
+        "sleeves": "short",
+        "pants_color": "#2f3e46",
+        "shoes_color": "#d8dde3",
+        "accent_color": "#8ce99a"
+      },
+      "head_mode": "photo_portrait"
+    },
+    {
+      "id": "giovi",
+      "name": "Giovi",
+      "photo": "Giovi.jpg",
+      "build": "average",
+      "skin_tone": "auto",
+      "hair": { "style": "short", "color": "auto" },
+      "beard": { "style": "none" },
+      "glasses": { "style": "none" },
+      "tattoos": [],
+      "outfit": {
+        "top_color": "#1971c2",
+        "sleeves": "short",
+        "pants_color": "#343a40",
+        "shoes_color": "#dee2e6",
+        "accent_color": "#74c0fc"
+      },
+      "head_mode": "photo_portrait"
+    },
+    {
+      "id": "fede",
+      "name": "Fede",
+      "photo": "fede.jpg",
+      "build": "athletic",
+      "skin_tone": "#be8252",
+      "hair": { "style": "short", "color": "#1c1818" },
+      "beard": { "style": "none" },
+      "glasses": { "style": "none" },
+      "tattoos": {
+        "locations": ["both_arms", "forearm"],
+        "color": "#1a2b36"
+      },
+      "outfit": {
+        "top_color": "#d9480f",
+        "sleeves": "sleeveless",
+        "pants_color": "#2b2d42",
+        "shoes_color": "#e9ecef",
+        "accent_color": "#ff922b"
+      },
+      "head_mode": "photo_portrait"
+    },
+    {
+      "id": "mattia",
+      "name": "Mattia",
+      "photo": "mattia.jpg",
+      "build": "athletic",
+      "tall": true,
+      "skin_tone": "#f6d2b6",
+      "hair": { "style": "short", "color": "#3e2723" },
+      "beard": { "style": "none" },
+      "glasses": { "style": "none" },
+      "tattoos": {
+        "locations": ["both_arms", "forearm"],
+        "color": "#1f3a47"
+      },
+      "outfit": {
+        "top_color": "#7048e8",
+        "sleeves": "short",
+        "pants_color": "#2b2f36",
+        "shoes_color": "#dee2e6",
+        "accent_color": "#b197fc"
+      },
+      "head_mode": "photo_portrait"
+    },
+    {
+      "id": "garo",
+      "name": "Garo",
+      "photo": "garo.jpg",
+      "monochrome": true,
+      "build": "average",
+      "skin_tone": "#edc29c",
+      "hair": { "style": "curly", "color": "#181822" },
+      "beard": { "style": "stubble", "color": "#46424a" },
+      "glasses": { "style": "none" },
+      "tattoos": [],
+      "outfit": {
+        "top_color": "#0b7285",
+        "sleeves": "short",
+        "pants_color": "#343a40",
+        "shoes_color": "#e9ecef",
+        "accent_color": "#66d9e8"
+      },
+      "head_mode": "photo_portrait"
+    },
+    {
+      "id": "alessandro",
+      "name": "Alessandro",
+      "photo": "alessandro.jpg",
+      "build": "slim",
+      "tall": true,
+      "skin_tone": "#f4ccb0",
+      "hair": { "style": "short", "color": "#d8e2ee" },
+      "beard": { "style": "stubble", "color": "#9aa4b0" },
+      "glasses": { "style": "none" },
+      "tattoos": [],
+      "outfit": {
+        "top_color": "#c2255c",
+        "sleeves": "short",
+        "pants_color": "#2b303a",
+        "shoes_color": "#f1f3f5",
+        "accent_color": "#faa2c1"
+      },
+      "head_mode": "photo_portrait"
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+{
+  "frames": {
+    "sasha_silhouette_idle_0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "sasha_silhouette_idle_1": {
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "sasha_silhouette_walk_0": {
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "sasha_silhouette_walk_1": {
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "sasha_silhouette_attack_0": {
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "sasha_silhouette_attack_1": {
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    },
+    "sasha_silhouette_block_0": {
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1.0
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1.0
+      }
+    }
+  },
+  "animations": {
+    "sasha_silhouette_idle": {
+      "key": "sasha_silhouette_idle",
+      "state": "idle",
+      "frames": [
+        "sasha_silhouette_idle_0",
+        "sasha_silhouette_idle_1"
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    "sasha_silhouette_walk": {
+      "key": "sasha_silhouette_walk",
+      "state": "walk",
+      "frames": [
+        "sasha_silhouette_walk_0",
+        "sasha_silhouette_walk_1"
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    "sasha_silhouette_attack": {
+      "key": "sasha_silhouette_attack",
+      "state": "attack",
+      "frames": [
+        "sasha_silhouette_attack_0",
+        "sasha_silhouette_attack_1"
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    "sasha_silhouette_block": {
+      "key": "sasha_silhouette_block",
+      "state": "block",
+      "frames": [
+        "sasha_silhouette_block_0"
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    }
+  },
+  "meta": {
+    "app": "skiradar-16bit-sprite-pipeline",
+    "version": "1.0.0",
+    "format": "RGBA8888",
+    "image": "sasha_silhouette.png",
+    "size": {
+      "w": 224,
+      "h": 32
+    },
+    "scale": "1",
+    "frameSize": 32,
+    "pixelArt": true,
+    "phaserTextureKey": "sasha_silhouette"
+  }
+}

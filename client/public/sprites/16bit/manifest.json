@@ -1,0 +1,268 @@
+{
+  "generator": "skiradar-16bit-sprite-pipeline",
+  "frameSize": 48,
+  "characterCount": 7,
+  "phaserAnimations": "phaser_animations.json",
+  "characters": [
+    {
+      "id": "sasha",
+      "name": "Sasha",
+      "frameSize": 48,
+      "sheet": "sasha.png",
+      "atlas": "sasha.json",
+      "silhouetteSheet": "sasha_silhouette.png",
+      "silhouetteAtlas": "sasha_silhouette.json",
+      "preview": "sasha_preview_4x.png",
+      "animations": {
+        "idle": "sasha_idle",
+        "walk": "sasha_walk",
+        "attack": "sasha_attack",
+        "block": "sasha_block"
+      },
+      "silhouetteAnimations": {
+        "idle": "sasha_silhouette_idle",
+        "walk": "sasha_silhouette_walk",
+        "attack": "sasha_silhouette_attack",
+        "block": "sasha_silhouette_block"
+      },
+      "traits": {
+        "build": "heavy",
+        "hair": "short",
+        "beard": "full",
+        "glasses": "none",
+        "tattoos": [],
+        "headMode": "photo_portrait"
+      },
+      "palette": {
+        "skin": "#e8a090",
+        "hair": "#585050",
+        "top": "#d01818",
+        "pants": "#303840"
+      }
+    },
+    {
+      "id": "stefano",
+      "name": "Stefano",
+      "frameSize": 48,
+      "sheet": "stefano.png",
+      "atlas": "stefano.json",
+      "silhouetteSheet": "stefano_silhouette.png",
+      "silhouetteAtlas": "stefano_silhouette.json",
+      "preview": "stefano_preview_4x.png",
+      "animations": {
+        "idle": "stefano_idle",
+        "walk": "stefano_walk",
+        "attack": "stefano_attack",
+        "block": "stefano_block"
+      },
+      "silhouetteAnimations": {
+        "idle": "stefano_silhouette_idle",
+        "walk": "stefano_silhouette_walk",
+        "attack": "stefano_silhouette_attack",
+        "block": "stefano_silhouette_block"
+      },
+      "traits": {
+        "build": "average",
+        "hair": "short",
+        "beard": "none",
+        "glasses": "none",
+        "tattoos": [],
+        "headMode": "photo_portrait"
+      },
+      "palette": {
+        "skin": "#d88870",
+        "hair": "#402810",
+        "top": "#20a038",
+        "pants": "#304048"
+      }
+    },
+    {
+      "id": "giovi",
+      "name": "Giovi",
+      "frameSize": 48,
+      "sheet": "giovi.png",
+      "atlas": "giovi.json",
+      "silhouetteSheet": "giovi_silhouette.png",
+      "silhouetteAtlas": "giovi_silhouette.json",
+      "preview": "giovi_preview_4x.png",
+      "animations": {
+        "idle": "giovi_idle",
+        "walk": "giovi_walk",
+        "attack": "giovi_attack",
+        "block": "giovi_block"
+      },
+      "silhouetteAnimations": {
+        "idle": "giovi_silhouette_idle",
+        "walk": "giovi_silhouette_walk",
+        "attack": "giovi_silhouette_attack",
+        "block": "giovi_silhouette_block"
+      },
+      "traits": {
+        "build": "average",
+        "hair": "short",
+        "beard": "none",
+        "glasses": "none",
+        "tattoos": [],
+        "headMode": "photo_portrait"
+      },
+      "palette": {
+        "skin": "#887068",
+        "hair": "#685850",
+        "top": "#0870c8",
+        "pants": "#303840"
+      }
+    },
+    {
+      "id": "fede",
+      "name": "Fede",
+      "frameSize": 48,
+      "sheet": "fede.png",
+      "atlas": "fede.json",
+      "silhouetteSheet": "fede_silhouette.png",
+      "silhouetteAtlas": "fede_silhouette.json",
+      "preview": "fede_preview_4x.png",
+      "animations": {
+        "idle": "fede_idle",
+        "walk": "fede_walk",
+        "attack": "fede_attack",
+        "block": "fede_block"
+      },
+      "silhouetteAnimations": {
+        "idle": "fede_silhouette_idle",
+        "walk": "fede_silhouette_walk",
+        "attack": "fede_silhouette_attack",
+        "block": "fede_silhouette_block"
+      },
+      "traits": {
+        "build": "athletic",
+        "hair": "short",
+        "beard": "none",
+        "glasses": "none",
+        "tattoos": [
+          "back_arm",
+          "forearm",
+          "front_arm"
+        ],
+        "headMode": "photo_portrait"
+      },
+      "palette": {
+        "skin": "#c08850",
+        "hair": "#201818",
+        "top": "#e04810",
+        "pants": "#282840"
+      }
+    },
+    {
+      "id": "mattia",
+      "name": "Mattia",
+      "frameSize": 48,
+      "sheet": "mattia.png",
+      "atlas": "mattia.json",
+      "silhouetteSheet": "mattia_silhouette.png",
+      "silhouetteAtlas": "mattia_silhouette.json",
+      "preview": "mattia_preview_4x.png",
+      "animations": {
+        "idle": "mattia_idle",
+        "walk": "mattia_walk",
+        "attack": "mattia_attack",
+        "block": "mattia_block"
+      },
+      "silhouetteAnimations": {
+        "idle": "mattia_silhouette_idle",
+        "walk": "mattia_silhouette_walk",
+        "attack": "mattia_silhouette_attack",
+        "block": "mattia_silhouette_block"
+      },
+      "traits": {
+        "build": "athletic",
+        "hair": "short",
+        "beard": "none",
+        "glasses": "none",
+        "tattoos": [
+          "back_arm",
+          "forearm",
+          "front_arm"
+        ],
+        "headMode": "photo_portrait"
+      },
+      "palette": {
+        "skin": "#f8d8b8",
+        "hair": "#402820",
+        "top": "#6038f0",
+        "pants": "#283038"
+      }
+    },
+    {
+      "id": "garo",
+      "name": "Garo",
+      "frameSize": 48,
+      "sheet": "garo.png",
+      "atlas": "garo.json",
+      "silhouetteSheet": "garo_silhouette.png",
+      "silhouetteAtlas": "garo_silhouette.json",
+      "preview": "garo_preview_4x.png",
+      "animations": {
+        "idle": "garo_idle",
+        "walk": "garo_walk",
+        "attack": "garo_attack",
+        "block": "garo_block"
+      },
+      "silhouetteAnimations": {
+        "idle": "garo_silhouette_idle",
+        "walk": "garo_silhouette_walk",
+        "attack": "garo_silhouette_attack",
+        "block": "garo_silhouette_block"
+      },
+      "traits": {
+        "build": "average",
+        "hair": "curly",
+        "beard": "stubble",
+        "glasses": "none",
+        "tattoos": [],
+        "headMode": "photo_portrait"
+      },
+      "palette": {
+        "skin": "#f0c8a0",
+        "hair": "#181820",
+        "top": "#087088",
+        "pants": "#303840"
+      }
+    },
+    {
+      "id": "alessandro",
+      "name": "Alessandro",
+      "frameSize": 48,
+      "sheet": "alessandro.png",
+      "atlas": "alessandro.json",
+      "silhouetteSheet": "alessandro_silhouette.png",
+      "silhouetteAtlas": "alessandro_silhouette.json",
+      "preview": "alessandro_preview_4x.png",
+      "animations": {
+        "idle": "alessandro_idle",
+        "walk": "alessandro_walk",
+        "attack": "alessandro_attack",
+        "block": "alessandro_block"
+      },
+      "silhouetteAnimations": {
+        "idle": "alessandro_silhouette_idle",
+        "walk": "alessandro_silhouette_walk",
+        "attack": "alessandro_silhouette_attack",
+        "block": "alessandro_silhouette_block"
+      },
+      "traits": {
+        "build": "slim",
+        "hair": "short",
+        "beard": "stubble",
+        "glasses": "none",
+        "tattoos": [],
+        "headMode": "photo_portrait"
+      },
+      "palette": {
+        "skin": "#f8d0b0",
+        "hair": "#d8e8f0",
+        "top": "#c81050",
+        "pants": "#283038"
+      }
+    }
+  ]
+}

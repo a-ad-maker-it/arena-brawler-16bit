@@ -1,6 +1,11 @@
 import Phaser from 'phaser';
 import { WORLD, EVENTS } from '../../../shared/protocol.js';
-import { registerAllTextures } from '../sprites.js';
+import {
+  registerAllTextures,
+  preload16BitSprites,
+  register16BitAnimations,
+  has16BitSprite
+} from '../sprites.js';
 import { net } from '../net.js';
 import { OfflineSim } from '../offlineSim.js';
 import { sfx } from '../audio.js';
@@ -40,6 +45,10 @@ export class ArenaScene extends Phaser.Scene {
     this.idleStandby = !this.configData;
   }
 
+  preload() {
+    preload16BitSprites(this, characters.map((c) => c.id));
+  }
+
   create() {
     this.unsubs.forEach((fn) => fn());
     this.unsubs = [];
@@ -63,6 +72,7 @@ export class ArenaScene extends Phaser.Scene {
     if (this.input.keyboard) this.input.keyboard.enabled = true;
     this.input.addPointer(3);
     registerAllTextures(this);
+    register16BitAnimations(this, characters.map((c) => c.id));
 
     this.arena = getArena(this.configData.arenaId);
     this._drawArena(this.arena);
@@ -125,7 +135,51 @@ export class ArenaScene extends Phaser.Scene {
         fontSize: '11px', fontStyle: 'bold', color: '#fff3bf'
       }).setOrigin(0.5).setAlpha(0.7);
     }
+// Texture a piastrelle leggermente più marcata
+    const tileColor = arena.theme === 'lake' ? 0x466d37 : 0xdcb260;
+    for (let x = 0; x < WORLD.WIDTH; x += 32) {
+      for (let y = 0; y < WORLD.HEIGHT; y += 32) {
+        if ((x / 32 + y / 32) % 2 === 0) {
+          g.fillStyle(tileColor, 0.22);
+          g.fillRect(x, y, 32, 32);
+        }
+      }
+    }
 
+    // Onde animate per Tarifa
+    if (arena.waterBandTop) {
+      g.fillStyle(0x1971c2, 1);
+      g.fillRect(0, 0, WORLD.WIDTH, arena.waterBandTop);
+      g.fillStyle(0x74c0fc, 0.75);
+      g.fillRect(0, arena.waterBandTop - 8, WORLD.WIDTH, 8);
+      for (let wx = 20; wx < WORLD.WIDTH; wx += 90) {
+        const wave = this.add.rectangle(wx, arena.waterBandTop - 26, 46, 5, 0xd0ebff, 0.55).setDepth(5);
+        this.tweens.add({ targets: wave, x: wx + 22, alpha: 0.25, duration: 1500, yoyo: true, repeat: -1 });
+      }
+    }
+
+    // Lago di Viverone o sabbie mobili con increspature animate
+    for (const q of arena.quicksand || []) {
+      const isLake = q.kind === 'lake';
+      g.fillStyle(isLake ? 0x1c7ed6 : 0xa67c37, isLake ? 0.72 : 0.72);
+      g.fillRoundedRect(q.x, q.y, q.w, q.h, isLake ? 38 : 16);
+      g.lineStyle(4, isLake ? 0x74c0fc : 0x7c5821, 0.9);
+      g.strokeRoundedRect(q.x + 4, q.y + 4, q.w - 8, q.h - 8, isLake ? 34 : 12);
+
+      if (isLake) {
+        for (let i = 0; i < 4; i++) {
+          const rx = q.x + 55 + i * 62;
+          const ry = q.y + 45 + (i % 2) * 85;
+          const ripple = this.add.ellipse(rx, ry, 42, 14, 0x000000, 0)
+            .setStrokeStyle(2, 0xd0ebff, 0.55).setDepth(4);
+          this.tweens.add({ targets: ripple, scaleX: 1.45, scaleY: 1.35, alpha: 0.05, duration: 2200 + i * 350, repeat: -1 });
+        }
+      }
+
+      this.add.text(q.x + q.w / 2, q.y + q.h / 2, q.label || 'SABBIE MOBILI', {
+        fontSize: '12px', fontStyle: 'bold', color: isLake ? '#e7f5ff' : '#fff3bf', stroke: '#111118', strokeThickness: 3
+      }).setOrigin(0.5).setAlpha(0.8);
+    }
     for (const o of arena.obstacles || []) {
       g.fillStyle(0x18141c, 0.25);
       g.fillRect(o.x + 4, o.y + 6, o.w, o.h);
@@ -346,23 +400,65 @@ export class ArenaScene extends Phaser.Scene {
       seen.add(p.id);
       let v = this.playerViews.get(p.id);
       if (!v) {
+        const is16Bit = has16BitSprite(this, p.characterId);
+        const frameH = is16Bit
+          ? (this.textures.get(p.characterId).get(`${p.characterId}_idle_0`)?.height || 48)
+          : 16;
+        const baseScale = is16Bit ? (60 / frameH) : 3;
+        const baseY = is16Bit ? -2 : 0;
+
         const container = this.add.container(p.x, p.y);
-        const shadow = this.add.ellipse(0, 22, 34, 12, 0x111118, 0.28);
-        const aura = this.add.circle(0, 0, 29, 0x74c0fc, 0).setStrokeStyle(3, 0x74c0fc, 0);
-        const sprite = this.add.image(0, 0, `${p.characterId}_idle`).setScale(3);
-        const nameTxt = this.add.text(0, -40, p.name, {
+        const shadow = this.add.ellipse(0, is16Bit ? 24 : 22, 34, 12, 0x111118, 0.28);
+        const aura = this.add.circle(0, 0, 30, 0x74c0fc, 0).setStrokeStyle(3, 0x74c0fc, 0);
+        const sprite = is16Bit
+          ? this.add.sprite(0, baseY, p.characterId, `${p.characterId}_idle_0`).setScale(baseScale)
+          : this.add.sprite(0, baseY, `${p.characterId}_idle`).setScale(baseScale);
+        if (is16Bit && this.anims.exists(`${p.characterId}_idle`)) {
+          sprite.play(`${p.characterId}_idle`);
+        }
+
+        const hpY = is16Bit ? -35 : -29;
+        const nameTxt = this.add.text(0, hpY - 11, p.name, {
           fontSize: '10px', fontStyle: 'bold',
           color: p.id === this.localId ? '#ffd43b' : '#ffffff',
           stroke: '#111118', strokeThickness: 3
         }).setOrigin(0.5);
-        const hpBg = this.add.rectangle(0, -29, 44, 7, 0x111118, 0.9);
-        const hpFill = this.add.rectangle(-22, -29, 44, 5, 0x40c057, 1).setOrigin(0, 0.5);
+        const hpBg = this.add.rectangle(0, hpY, 44, 7, 0x111118, 0.9);
+        const hpFill = this.add.rectangle(-22, hpY, 44, 5, 0x40c057, 1).setOrigin(0, 0.5);
         const heldIcon = this.add.image(18, -10, 'item_hamburger').setScale(1.15).setVisible(false);
 
         container.add([shadow, aura, sprite, heldIcon, hpBg, hpFill, nameTxt]);
-        v = { container, aura, sprite, nameTxt, hpFill, heldIcon, slashArc: null };
+        v = {
+          container,
+          aura,
+          sprite,
+          nameTxt,
+          hpFill,
+          heldIcon,
+          slashArc: null,
+          is16Bit,
+          baseScale,
+          baseY,
+          lastState: 'idle',
+          wasAlive: p.alive,
+          prevHitFlash: false
+        };
         this.playerViews.set(p.id, v);
       }
+
+      // Effetto silhouette scura K.O. quando un personaggio viene eliminato
+      if (v.wasAlive && !p.alive && v.is16Bit) {
+        this._spawnSilhouetteEffect(
+          p.x,
+          p.y + v.baseY,
+          p.characterId,
+          v.sprite.frame?.name || `${p.characterId}_idle_0`,
+          p.facing < 0,
+          v.baseScale,
+          true
+        );
+      }
+      v.wasAlive = p.alive;
 
       v.container.setPosition(p.x, p.y).setDepth(p.y).setVisible(p.alive);
       if (!p.alive) continue;
@@ -371,13 +467,39 @@ export class ArenaScene extends Phaser.Scene {
       v.container.setAlpha(p.ghost ? 0.35 : 1);
 
       const isAttack = p.actionState === 'attack';
-      const anim = isAttack ? 'attack'
+      const state = isAttack ? 'attack'
         : p.actionState === 'block' ? 'block'
-        : (p.actionState === 'walk' && Math.floor(time / 160) % 2 === 1) ? 'walk'
+        : p.actionState === 'walk' ? 'walk'
         : 'idle';
 
-      v.sprite.setTexture(`${p.characterId}_${anim}`);
+      if (v.is16Bit) {
+        const animKey = `${p.characterId}_${state}`;
+        if (v.lastState !== state && this.anims.exists(animKey)) {
+          v.sprite.play(animKey, true);
+        }
+        v.lastState = state;
+      } else {
+        const anim8 = isAttack ? 'attack'
+          : p.actionState === 'block' ? 'block'
+          : (p.actionState === 'walk' && Math.floor(time / 160) % 2 === 1) ? 'walk'
+          : 'idle';
+        v.sprite.setTexture(`${p.characterId}_${anim8}`);
+      }
       v.sprite.setFlipX(p.facing < 0);
+
+      // Effetto silhouette scura sull'impatto (hit-stop / afterimage)
+      if (p.hitFlash && !v.prevHitFlash && v.is16Bit) {
+        this._spawnSilhouetteEffect(
+          p.x,
+          p.y + v.baseY,
+          p.characterId,
+          v.sprite.frame?.name || `${p.characterId}_idle_0`,
+          p.facing < 0,
+          v.baseScale,
+          false
+        );
+      }
+      v.prevHitFlash = Boolean(p.hitFlash);
 
       if (p.hitFlash) v.sprite.setTint(0xff8787);
       else if (p.stunned) v.sprite.setTint(0xadb5bd);
@@ -385,18 +507,22 @@ export class ArenaScene extends Phaser.Scene {
 
       if (isAttack) {
         const dir = p.facing < 0 ? -1 : 1;
-        v.sprite.setPosition(dir * 10, -1).setScale(3.55, 2.82);
+        if (v.is16Bit) {
+          v.sprite.setPosition(dir * 6, v.baseY).setScale(v.baseScale, v.baseScale);
+        } else {
+          v.sprite.setPosition(dir * 10, -1).setScale(3.55, 2.82);
+        }
         if (!v.slashArc) {
           v.slashArc = this.add.arc(dir * 26, 2, 22, -55, 55, false, 0xfff3bf, 0.85)
             .setStrokeStyle(4, 0xffd43b, 1);
           v.container.add(v.slashArc);
         }
         v.slashArc
-          .setPosition(dir * 26, 2)
+          .setPosition(dir * 28, 0)
           .setRotation(dir < 0 ? Math.PI : 0)
           .setVisible(true);
       } else {
-        v.sprite.setPosition(0, 0).setScale(3, 3);
+        v.sprite.setPosition(0, v.baseY).setScale(v.baseScale, v.baseScale);
         if (v.slashArc) v.slashArc.setVisible(false);
       }
 
@@ -489,6 +615,34 @@ export class ArenaScene extends Phaser.Scene {
     for (const [id, sp] of this.projViews.entries()) {
       if (!seenPrj.has(id)) { sp.destroy(); this.projViews.delete(id); }
     }
+  }
+
+  _spawnSilhouetteEffect(x, y, charId, frameName, flipX, scale, isKO) {
+    const silKey = `${charId}_silhouette`;
+    if (!this.textures.exists(silKey)) return;
+    const silFrame = frameName.startsWith(`${charId}_`)
+      ? frameName.replace(`${charId}_`, `${silKey}_`)
+      : `${silKey}_idle_0`;
+    if (!this.textures.get(silKey).has(silFrame)) return;
+
+    const dir = flipX ? 1 : -1;
+    const ghost = this.add
+      .image(x, y, silKey, silFrame)
+      .setScale(scale)
+      .setFlipX(flipX)
+      .setDepth(isKO ? 580 : y - 1)
+      .setAlpha(isKO ? 0.95 : 0.78);
+
+    this.tweens.add({
+      targets: ghost,
+      x: x + dir * (isKO ? 34 : 14),
+      y: y - (isKO ? 18 : 2),
+      angle: isKO ? dir * 24 : 0,
+      alpha: 0,
+      duration: isKO ? 480 : 180,
+      ease: 'Quad.easeOut',
+      onComplete: () => ghost.destroy()
+    });
   }
 
   _handleCombatEvent(ev) {

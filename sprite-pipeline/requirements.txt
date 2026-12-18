@@ -1,0 +1,6 @@
+# Core (required)
+Pillow>=10.0.0
+
+# Optional: enhanced AI background removal (requires Python <= 3.12 / onnxruntime wheel)
+# rembg>=2.0.50
+# onnxruntime>=1.17.0

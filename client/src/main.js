@@ -85,6 +85,7 @@ const game = new Phaser.Game({
   height: WORLD.HEIGHT,
   backgroundColor: '#14161f',
   pixelArt: true,
+  antialias: false,
   roundPixels: true,
   scale: {
     mode: Phaser.Scale.FIT,
@@ -170,7 +171,14 @@ function showGameOver(result) {
     sub.textContent = result.reason === 'timer' ? 'Vittoria ai punti allo scadere del timer.' : 'Ultimo sopravvissuto nell\'arena!';
     box.textContent = `🏆 ${winners[0].name} (${winners[0].hp} HP rimasti)`;
   }
-
+const ranking = result?.ranking || [];
+if (ranking.length > 0) {
+  box.innerHTML = ranking.map((p, idx) => {
+    const badge = idx === 0 ? '👑 RE' : `${idx + 1}°`;
+    const hpTxt = p.hp > 0 ? `${p.hp} HP` : 'K.O.';
+    return `<div style="padding:3px 0;${idx === 0 ? 'color:#ffd43b;font-weight:800;' : ''}">${badge} — ${p.name} (${hpTxt})</div>`;
+  }).join('');
+}
   const rematchBtn = $('btn-rematch');
   if (lastLaunchMode === 'online' && currentRoom && currentRoom.hostId !== net.id) {
     rematchBtn.classList.add('hidden');

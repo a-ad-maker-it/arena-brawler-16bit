@@ -1,0 +1,845 @@
+{
+  "anims": [
+    {
+      "key": "sasha_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "sasha",
+          "frame": "sasha_idle_0"
+        },
+        {
+          "key": "sasha",
+          "frame": "sasha_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "sasha_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "sasha",
+          "frame": "sasha_walk_0"
+        },
+        {
+          "key": "sasha",
+          "frame": "sasha_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "sasha_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "sasha",
+          "frame": "sasha_attack_0"
+        },
+        {
+          "key": "sasha",
+          "frame": "sasha_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "sasha_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "sasha",
+          "frame": "sasha_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "sasha_silhouette_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "sasha_silhouette",
+          "frame": "sasha_silhouette_idle_0"
+        },
+        {
+          "key": "sasha_silhouette",
+          "frame": "sasha_silhouette_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "sasha_silhouette_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "sasha_silhouette",
+          "frame": "sasha_silhouette_walk_0"
+        },
+        {
+          "key": "sasha_silhouette",
+          "frame": "sasha_silhouette_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "sasha_silhouette_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "sasha_silhouette",
+          "frame": "sasha_silhouette_attack_0"
+        },
+        {
+          "key": "sasha_silhouette",
+          "frame": "sasha_silhouette_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "sasha_silhouette_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "sasha_silhouette",
+          "frame": "sasha_silhouette_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "stefano_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "stefano",
+          "frame": "stefano_idle_0"
+        },
+        {
+          "key": "stefano",
+          "frame": "stefano_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "stefano_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "stefano",
+          "frame": "stefano_walk_0"
+        },
+        {
+          "key": "stefano",
+          "frame": "stefano_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "stefano_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "stefano",
+          "frame": "stefano_attack_0"
+        },
+        {
+          "key": "stefano",
+          "frame": "stefano_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "stefano_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "stefano",
+          "frame": "stefano_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "stefano_silhouette_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "stefano_silhouette",
+          "frame": "stefano_silhouette_idle_0"
+        },
+        {
+          "key": "stefano_silhouette",
+          "frame": "stefano_silhouette_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "stefano_silhouette_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "stefano_silhouette",
+          "frame": "stefano_silhouette_walk_0"
+        },
+        {
+          "key": "stefano_silhouette",
+          "frame": "stefano_silhouette_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "stefano_silhouette_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "stefano_silhouette",
+          "frame": "stefano_silhouette_attack_0"
+        },
+        {
+          "key": "stefano_silhouette",
+          "frame": "stefano_silhouette_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "stefano_silhouette_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "stefano_silhouette",
+          "frame": "stefano_silhouette_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "giovi_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "giovi",
+          "frame": "giovi_idle_0"
+        },
+        {
+          "key": "giovi",
+          "frame": "giovi_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "giovi_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "giovi",
+          "frame": "giovi_walk_0"
+        },
+        {
+          "key": "giovi",
+          "frame": "giovi_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "giovi_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "giovi",
+          "frame": "giovi_attack_0"
+        },
+        {
+          "key": "giovi",
+          "frame": "giovi_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "giovi_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "giovi",
+          "frame": "giovi_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "giovi_silhouette_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "giovi_silhouette",
+          "frame": "giovi_silhouette_idle_0"
+        },
+        {
+          "key": "giovi_silhouette",
+          "frame": "giovi_silhouette_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "giovi_silhouette_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "giovi_silhouette",
+          "frame": "giovi_silhouette_walk_0"
+        },
+        {
+          "key": "giovi_silhouette",
+          "frame": "giovi_silhouette_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "giovi_silhouette_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "giovi_silhouette",
+          "frame": "giovi_silhouette_attack_0"
+        },
+        {
+          "key": "giovi_silhouette",
+          "frame": "giovi_silhouette_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "giovi_silhouette_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "giovi_silhouette",
+          "frame": "giovi_silhouette_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "fede_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "fede",
+          "frame": "fede_idle_0"
+        },
+        {
+          "key": "fede",
+          "frame": "fede_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "fede_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "fede",
+          "frame": "fede_walk_0"
+        },
+        {
+          "key": "fede",
+          "frame": "fede_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "fede_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "fede",
+          "frame": "fede_attack_0"
+        },
+        {
+          "key": "fede",
+          "frame": "fede_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "fede_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "fede",
+          "frame": "fede_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "fede_silhouette_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "fede_silhouette",
+          "frame": "fede_silhouette_idle_0"
+        },
+        {
+          "key": "fede_silhouette",
+          "frame": "fede_silhouette_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "fede_silhouette_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "fede_silhouette",
+          "frame": "fede_silhouette_walk_0"
+        },
+        {
+          "key": "fede_silhouette",
+          "frame": "fede_silhouette_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "fede_silhouette_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "fede_silhouette",
+          "frame": "fede_silhouette_attack_0"
+        },
+        {
+          "key": "fede_silhouette",
+          "frame": "fede_silhouette_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "fede_silhouette_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "fede_silhouette",
+          "frame": "fede_silhouette_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "mattia_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "mattia",
+          "frame": "mattia_idle_0"
+        },
+        {
+          "key": "mattia",
+          "frame": "mattia_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "mattia_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "mattia",
+          "frame": "mattia_walk_0"
+        },
+        {
+          "key": "mattia",
+          "frame": "mattia_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "mattia_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "mattia",
+          "frame": "mattia_attack_0"
+        },
+        {
+          "key": "mattia",
+          "frame": "mattia_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "mattia_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "mattia",
+          "frame": "mattia_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "mattia_silhouette_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "mattia_silhouette",
+          "frame": "mattia_silhouette_idle_0"
+        },
+        {
+          "key": "mattia_silhouette",
+          "frame": "mattia_silhouette_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "mattia_silhouette_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "mattia_silhouette",
+          "frame": "mattia_silhouette_walk_0"
+        },
+        {
+          "key": "mattia_silhouette",
+          "frame": "mattia_silhouette_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "mattia_silhouette_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "mattia_silhouette",
+          "frame": "mattia_silhouette_attack_0"
+        },
+        {
+          "key": "mattia_silhouette",
+          "frame": "mattia_silhouette_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "mattia_silhouette_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "mattia_silhouette",
+          "frame": "mattia_silhouette_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "garo_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "garo",
+          "frame": "garo_idle_0"
+        },
+        {
+          "key": "garo",
+          "frame": "garo_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "garo_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "garo",
+          "frame": "garo_walk_0"
+        },
+        {
+          "key": "garo",
+          "frame": "garo_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "garo_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "garo",
+          "frame": "garo_attack_0"
+        },
+        {
+          "key": "garo",
+          "frame": "garo_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "garo_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "garo",
+          "frame": "garo_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "garo_silhouette_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "garo_silhouette",
+          "frame": "garo_silhouette_idle_0"
+        },
+        {
+          "key": "garo_silhouette",
+          "frame": "garo_silhouette_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "garo_silhouette_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "garo_silhouette",
+          "frame": "garo_silhouette_walk_0"
+        },
+        {
+          "key": "garo_silhouette",
+          "frame": "garo_silhouette_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "garo_silhouette_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "garo_silhouette",
+          "frame": "garo_silhouette_attack_0"
+        },
+        {
+          "key": "garo_silhouette",
+          "frame": "garo_silhouette_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "garo_silhouette_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "garo_silhouette",
+          "frame": "garo_silhouette_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "alessandro_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "alessandro",
+          "frame": "alessandro_idle_0"
+        },
+        {
+          "key": "alessandro",
+          "frame": "alessandro_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "alessandro_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "alessandro",
+          "frame": "alessandro_walk_0"
+        },
+        {
+          "key": "alessandro",
+          "frame": "alessandro_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "alessandro_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "alessandro",
+          "frame": "alessandro_attack_0"
+        },
+        {
+          "key": "alessandro",
+          "frame": "alessandro_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "alessandro_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "alessandro",
+          "frame": "alessandro_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    },
+    {
+      "key": "alessandro_silhouette_idle",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "alessandro_silhouette",
+          "frame": "alessandro_silhouette_idle_0"
+        },
+        {
+          "key": "alessandro_silhouette",
+          "frame": "alessandro_silhouette_idle_1"
+        }
+      ],
+      "frameRate": 4,
+      "repeat": -1
+    },
+    {
+      "key": "alessandro_silhouette_walk",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "alessandro_silhouette",
+          "frame": "alessandro_silhouette_walk_0"
+        },
+        {
+          "key": "alessandro_silhouette",
+          "frame": "alessandro_silhouette_walk_1"
+        }
+      ],
+      "frameRate": 7,
+      "repeat": -1
+    },
+    {
+      "key": "alessandro_silhouette_attack",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "alessandro_silhouette",
+          "frame": "alessandro_silhouette_attack_0"
+        },
+        {
+          "key": "alessandro_silhouette",
+          "frame": "alessandro_silhouette_attack_1"
+        }
+      ],
+      "frameRate": 10,
+      "repeat": 0
+    },
+    {
+      "key": "alessandro_silhouette_block",
+      "type": "frame",
+      "frames": [
+        {
+          "key": "alessandro_silhouette",
+          "frame": "alessandro_silhouette_block_0"
+        }
+      ],
+      "frameRate": 6,
+      "repeat": 0
+    }
+  ],
+  "globalTimeScale": 1
+}
