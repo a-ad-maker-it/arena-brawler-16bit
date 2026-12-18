@@ -119,23 +119,7 @@ export class ArenaScene extends Phaser.Scene {
     for (let x = 0; x < WORLD.WIDTH; x += 32) g.lineBetween(x, 0, x, WORLD.HEIGHT);
     for (let y = 0; y < WORLD.HEIGHT; y += 32) g.lineBetween(0, y, WORLD.WIDTH, y);
 
-    if (arena.waterBandTop) {
-      g.fillStyle(0x1c7ed6, 1);
-      g.fillRect(0, 0, WORLD.WIDTH, arena.waterBandTop);
-      g.fillStyle(0x74c0fc, 0.75);
-      g.fillRect(0, arena.waterBandTop - 8, WORLD.WIDTH, 8);
-    }
-
-    for (const q of arena.quicksand || []) {
-      g.fillStyle(0xa67c37, 0.72);
-      g.fillRoundedRect(q.x, q.y, q.w, q.h, 16);
-      g.lineStyle(3, 0x7c5821, 0.8);
-      g.strokeRoundedRect(q.x + 6, q.y + 6, q.w - 12, q.h - 12, 12);
-      this.add.text(q.x + q.w / 2, q.y + q.h / 2, 'SABBIE MOBILI', {
-        fontSize: '11px', fontStyle: 'bold', color: '#fff3bf'
-      }).setOrigin(0.5).setAlpha(0.7);
-    }
-// Texture a piastrelle leggermente più marcata
+    // Texture a piastrelle leggermente più marcata
     const tileColor = arena.theme === 'lake' ? 0x466d37 : 0xdcb260;
     for (let x = 0; x < WORLD.WIDTH; x += 32) {
       for (let y = 0; y < WORLD.HEIGHT; y += 32) {
@@ -161,7 +145,7 @@ export class ArenaScene extends Phaser.Scene {
     // Lago di Viverone o sabbie mobili con increspature animate
     for (const q of arena.quicksand || []) {
       const isLake = q.kind === 'lake';
-      g.fillStyle(isLake ? 0x1c7ed6 : 0xa67c37, isLake ? 0.72 : 0.72);
+      g.fillStyle(isLake ? 0x1c7ed6 : 0xa67c37, 0.72);
       g.fillRoundedRect(q.x, q.y, q.w, q.h, isLake ? 38 : 16);
       g.lineStyle(4, isLake ? 0x74c0fc : 0x7c5821, 0.9);
       g.strokeRoundedRect(q.x + 4, q.y + 4, q.w - 8, q.h - 8, isLake ? 34 : 12);
@@ -180,6 +164,7 @@ export class ArenaScene extends Phaser.Scene {
         fontSize: '12px', fontStyle: 'bold', color: isLake ? '#e7f5ff' : '#fff3bf', stroke: '#111118', strokeThickness: 3
       }).setOrigin(0.5).setAlpha(0.8);
     }
+
     for (const o of arena.obstacles || []) {
       g.fillStyle(0x18141c, 0.25);
       g.fillRect(o.x + 4, o.y + 6, o.w, o.h);
@@ -395,7 +380,12 @@ export class ArenaScene extends Phaser.Scene {
     const aliveCount = snap.players.filter((p) => p.alive).length;
     this.aliveText.setText(`VIVI: ${aliveCount}/${snap.players.length}`);
 
+    const barW = 46;
+    const barH = 6;
+    const nameOffset = 13;
+    const minTopY = 30;
     const seen = new Set();
+
     for (const p of snap.players) {
       seen.add(p.id);
       let v = this.playerViews.get(p.id);
@@ -417,22 +407,31 @@ export class ArenaScene extends Phaser.Scene {
           sprite.play(`${p.characterId}_idle`);
         }
 
-        const hpY = is16Bit ? -35 : -29;
-        const nameTxt = this.add.text(0, hpY - 11, p.name, {
+        const hudY = Math.max(minTopY, p.y - 62);
+        const nameText = this.add.text(p.x, hudY - nameOffset, p.name, {
           fontSize: '10px', fontStyle: 'bold',
           color: p.id === this.localId ? '#ffd43b' : '#ffffff',
           stroke: '#111118', strokeThickness: 3
-        }).setOrigin(0.5);
-        const hpBg = this.add.rectangle(0, hpY, 44, 7, 0x111118, 0.9);
-        const hpFill = this.add.rectangle(-22, hpY, 44, 5, 0x40c057, 1).setOrigin(0, 0.5);
+        }).setOrigin(0.5, 0.5).setDepth(p.y + 12);
+
+        const hpBg = this.add.rectangle(p.x, hudY, barW + 2, barH + 2, 0x111118, 0.92)
+          .setOrigin(0.5, 0.5)
+          .setStrokeStyle(1, 0x000000, 0.85)
+          .setDepth(p.y + 10);
+
+        const hpFill = this.add.rectangle(p.x - barW / 2, hudY, barW, barH, 0x40c057, 1)
+          .setOrigin(0, 0.5)
+          .setDepth(p.y + 11);
+
         const heldIcon = this.add.image(18, -10, 'item_hamburger').setScale(1.15).setVisible(false);
 
-        container.add([shadow, aura, sprite, heldIcon, hpBg, hpFill, nameTxt]);
+        container.add([shadow, aura, sprite, heldIcon]);
         v = {
           container,
           aura,
           sprite,
-          nameTxt,
+          nameText,
+          hpBg,
           hpFill,
           heldIcon,
           slashArc: null,
@@ -460,11 +459,30 @@ export class ArenaScene extends Phaser.Scene {
       }
       v.wasAlive = p.alive;
 
+      const hudY = Math.max(minTopY, p.y - 62);
       v.container.setPosition(p.x, p.y).setDepth(p.y).setVisible(p.alive);
+      v.nameText
+        .setPosition(p.x, hudY - nameOffset)
+        .setText(p.name)
+        .setDepth(p.y + 12)
+        .setVisible(p.alive);
+      v.hpBg
+        .setPosition(p.x, hudY)
+        .setSize(barW + 2, barH + 2)
+        .setDepth(p.y + 10)
+        .setVisible(p.alive);
+      v.hpFill
+        .setPosition(p.x - barW / 2, hudY)
+        .setDepth(p.y + 11)
+        .setVisible(p.alive);
       if (!p.alive) continue;
 
       // Trasparenza di Giovi ("Sempre Presente")
+      const hudAlpha = p.ghost ? 0.55 : 1;
       v.container.setAlpha(p.ghost ? 0.35 : 1);
+      v.nameText.setAlpha(hudAlpha);
+      v.hpBg.setAlpha(hudAlpha * 0.92);
+      v.hpFill.setAlpha(hudAlpha);
 
       const isAttack = p.actionState === 'attack';
       const state = isAttack ? 'attack'
@@ -502,7 +520,10 @@ export class ArenaScene extends Phaser.Scene {
       v.prevHitFlash = Boolean(p.hitFlash);
 
       if (p.hitFlash) v.sprite.setTint(0xff8787);
-      else if (p.stunned) v.sprite.setTint(0xadb5bd);
+      else if (p.reflect) {
+        const pulseTint = Math.sin(time / 85) > 0 ? 0xff2a2a : 0xff6b6b;
+        v.sprite.setTint(pulseTint);
+      } else if (p.stunned) v.sprite.setTint(0xadb5bd);
       else v.sprite.setTint(0xffffff);
 
       if (isAttack) {
@@ -526,14 +547,14 @@ export class ArenaScene extends Phaser.Scene {
         if (v.slashArc) v.slashArc.setVisible(false);
       }
 
-      const ratio = Math.max(0, p.hp / p.maxHp);
-      v.hpFill.width = 44 * ratio;
+      const ratio = Math.max(0, Math.min(1, p.hp / (p.maxHp || 50)));
+      v.hpFill.setDisplaySize(barW * ratio, barH);
       v.hpFill.setFillStyle(ratio > 0.5 ? 0x40c057 : ratio > 0.25 ? 0xfab005 : 0xfa5252);
 
       // Aure visive per le speciali attive e parata
       if (p.reflect) {
-        const pulse = 0.22 + Math.sin(time / 90) * 0.1;
-        v.aura.setFillStyle(0xff6b6b, pulse).setStrokeStyle(4, 0xff922b, 0.95);
+        const pulse = 0.34 + Math.sin(time / 85) * 0.14;
+        v.aura.setFillStyle(0xff2a2a, pulse).setStrokeStyle(5, 0xff0000, 1);
       } else if (p.autoGuard) {
         v.aura.setFillStyle(0x4dabf7, 0.22).setStrokeStyle(4, 0xffe066, 0.95);
       } else if (p.ghost) {
@@ -562,7 +583,13 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     for (const [id, v] of this.playerViews.entries()) {
-      if (!seen.has(id)) { v.container.destroy(); this.playerViews.delete(id); }
+      if (!seen.has(id)) {
+        v.container.destroy();
+        v.nameText.destroy();
+        v.hpBg.destroy();
+        v.hpFill.destroy();
+        this.playerViews.delete(id);
+      }
     }
 
     const seenItems = new Set();
@@ -654,7 +681,7 @@ export class ArenaScene extends Phaser.Scene {
       const isClash = txt.includes('STALLO') || txt.includes('CLASH') || txt.includes('SBILANCIATO');
       const isHeal = txt.includes('CURA') || txt.includes('BIRRA') || txt.includes('+');
       const isKo = txt.includes('K.O');
-      const isPickup = txt.includes('OGG') || txt.includes('HAMBURGER') || txt.includes('CIABATTA');
+      const isPickup = txt.includes('OGG') || txt.includes('HAMBURGER') || txt.includes('CIABATTA') || txt.includes('TARIFA');
 
       if (isReflect) {
         sfx.clash();

@@ -16,8 +16,24 @@
     }
   },
   {
+    "id": "scarpe",
+    "name": "Scarpe da ginnastica da correre",
+    "mode": "throw",
+    "color": "#fa5252",
+    "description": "Effetto opposto all'Hamburger: cura +3 HP a Fede, Mattia, Garo e Alessandro; toglie -3 HP a Sasha, Stefano e Giovi.",
+    "effectsByCharacter": {
+      "sasha": -3,
+      "stefano": -3,
+      "giovi": -3,
+      "fede": 3,
+      "mattia": 3,
+      "garo": 3,
+      "alessandro": 3
+    }
+  },
+  {
     "id": "ciabatta",
-    "name": "Ciabatta Volante",
+    "name": "La Ciabatta di Tarifa",
     "mode": "throw",
     "color": "#1c7ed6",
     "description": "Cura +3 HP a Fede, Mattia, Garo e Alessandro; toglie -3 HP a Sasha, Stefano e Giovi.",
@@ -48,3 +64,4 @@
     "description": "Trappola piccante: chi lo raccoglie perde subito -5 HP!"
   }
 ]
+```[cite: 6]

@@ -430,13 +430,13 @@ export class RoomManager {
     });
 
     if (sp.type === 'auto_guard') {
-      p.autoGuardUntil = now + (sp.durationMs || 5000);
+      p.autoGuardUntil = now + (sp.durationMs || 3000);
       this._emitCombat(room, { type: 'text', x: p.x, y: p.y - 42, text: 'DIFESA AUTO 5S!', color: '#74c0fc' });
     } else if (sp.type === 'ghost_phase') {
-      p.ghostUntil = now + (sp.durationMs || 5000);
+      p.ghostUntil = now + (sp.durationMs || 3000);
       this._emitCombat(room, { type: 'text', x: p.x, y: p.y - 42, text: 'TRASPARENTE 5S!', color: '#a5d8ff' });
     } else if (sp.type === 'reflect_counter') {
-      p.reflectUntil = now + (sp.durationMs || 5000);
+      p.reflectUntil = now + (sp.durationMs || 3000);
       this._emitCombat(room, { type: 'text', x: p.x, y: p.y - 42, text: 'CONTRACCOLPO 5S!', color: '#ff922b' });
     } else if (sp.type === 'heal') {
       this._applyDeltaHp(room, p, sp.heal || 5, now, 'heal');

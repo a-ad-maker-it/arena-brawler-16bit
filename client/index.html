@@ -3,10 +3,116 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Arena Brawler 8-Bit — I 7 Amici</title>
+  <meta name="theme-color" content="#0d0f18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Arena Brawler 16-Bit — I 7 Amici</title>
+  <link rel="preload" as="image" href="/splash-viverone.png" fetchpriority="high" />
   <link rel="stylesheet" href="./src/style.css" />
+  <style>
+    #splash-cover {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1b1730 0%, #0b0d14 100%);
+      cursor: pointer;
+      opacity: 1;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #splash-cover.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #splash-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    @media (max-aspect-ratio: 4/3) {
+      #splash-cover img {
+        object-fit: contain;
+      }
+    }
+
+    .splash-skip {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      right: max(18px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: rgba(13, 15, 24, 0.82);
+      border: 1px solid rgba(255, 212, 59, 0.75);
+      color: #ffd43b;
+      font: 700 12px/1 system-ui, -apple-system, sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .splash-progress {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .splash-progress > span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #ff5ec4, #ffd43b);
+      transform-origin: left center;
+      animation: splashDrain 5s linear forwards;
+    }
+
+    @keyframes splashDrain {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #splash-cover,
+      .splash-progress > span {
+        transition: none;
+        animation: none;
+      }
+    }
+  </style>
 </head>
 <body>
+  <!-- Copertina di avvio (5s oppure tap/click per chiudere) -->
+  <div id="splash-cover" role="button" tabindex="0" aria-label="Entra nel gioco">
+    <img
+      src="/splash-viverone.png"
+      alt="Grand Theft Maricones - Viverone City"
+      decoding="async"
+      fetchpriority="high"
+    />
+    <div class="splash-skip">
+      <span>Tocca per entrare</span>
+      <span id="splash-countdown">5s</span>
+    </div>
+    <div class="splash-progress" aria-hidden="true"><span></span></div>
+  </div>
+
   <div id="rotate-warning">
     <div class="rotate-box">
       <div class="rotate-icon">📱↻</div>
@@ -21,7 +127,7 @@
   <div id="ui-overlay" class="overlay">
     <div class="panel">
       <header class="title-bar">
-        <h1>ARENA BRAWLER <span>8-BIT</span></h1>
+        <h1>ARENA BRAWLER <span>16-BIT</span></h1>
         <p class="subtitle">1 vs 1 • Tutti contro Tutti fino a 7 amici</p>
       </header>
 
@@ -129,6 +235,46 @@
     </div>
   </div>
 
+  <script>
+    (() => {
+      const splash = document.getElementById('splash-cover');
+      const countdownEl = document.getElementById('splash-countdown');
+      if (!splash) return;
+
+      const DURATION_MS = 5000;
+      const startedAt = performance.now();
+      let closed = false;
+
+      const cleanup = () => {
+        window.clearTimeout(autoTimer);
+        window.clearInterval(tickTimer);
+        window.dispatchEvent(new CustomEvent('splash:dismissed'));
+        window.setTimeout(() => splash.remove(), 380);
+      };
+
+      const dismiss = () => {
+        if (closed) return;
+        closed = true;
+        splash.classList.add('is-hidden');
+        cleanup();
+      };
+
+      const tickTimer = window.setInterval(() => {
+        const leftMs = Math.max(0, DURATION_MS - (performance.now() - startedAt));
+        if (countdownEl) countdownEl.textContent = `${Math.ceil(leftMs / 1000)}s`;
+      }, 200);
+
+      const autoTimer = window.setTimeout(dismiss, DURATION_MS);
+
+      splash.addEventListener('pointerdown', dismiss, { once: true });
+      splash.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          dismiss();
+        }
+      });
+    })();
+  </script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

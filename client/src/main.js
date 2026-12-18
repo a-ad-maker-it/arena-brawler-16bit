@@ -20,6 +20,24 @@ const gameoverOverlay = $('gameover-overlay');
 const nickInput = $('nickname-input');
 const roomCodeInput = $('room-code-input');
 
+const splash = document.getElementById('splash-cover');
+if (splash) {
+  let dismissed = false;
+  const dismiss = () => {
+    if (dismissed) return;
+    dismissed = true;
+    clearTimeout(timer);
+    splash.classList.add('is-hidden');
+    window.setTimeout(() => splash.remove(), 380);
+  };
+
+  const timer = window.setTimeout(dismiss, 5000);
+  splash.addEventListener('pointerdown', dismiss, { once: true });
+  splash.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') dismiss();
+  });
+}
+
 for (const selId of ['offline-arena', 'lobby-arena']) {
   const sel = $(selId);
   arenas.forEach((a) => {
