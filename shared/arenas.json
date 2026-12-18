@@ -1,0 +1,125 @@
+[
+  {
+    "id": "sabbie_mobili",
+    "name": "Sabbie Mobili",
+    "bgColor": "#e3c586",
+    "borderColor": "#9c7238",
+    "gridColor": "#d7b670",
+    "quicksand": [
+      {
+        "x": 150,
+        "y": 115,
+        "w": 170,
+        "h": 110
+      },
+      {
+        "x": 480,
+        "y": 235,
+        "w": 180,
+        "h": 110
+      }
+    ],
+    "obstacles": [
+      {
+        "x": 380,
+        "y": 195,
+        "w": 40,
+        "h": 60,
+        "color": "#8d6e63",
+        "label": "Roccia"
+      }
+    ]
+  },
+  {
+    "id": "spiaggia",
+    "name": "Spiaggia",
+    "bgColor": "#f4dfa8",
+    "borderColor": "#1971c2",
+    "gridColor": "#e8cf91",
+    "waterBandTop": 48,
+    "quicksand": [
+      {
+        "x": 290,
+        "y": 300,
+        "w": 220,
+        "h": 72
+      }
+    ],
+    "obstacles": [
+      {
+        "x": 155,
+        "y": 150,
+        "w": 48,
+        "h": 48,
+        "color": "#e03131",
+        "label": "Ombrellone"
+      },
+      {
+        "x": 595,
+        "y": 150,
+        "w": 48,
+        "h": 48,
+        "color": "#2f9e44",
+        "label": "Ombrellone"
+      },
+      {
+        "x": 376,
+        "y": 122,
+        "w": 48,
+        "h": 42,
+        "color": "#868e96",
+        "label": "Scoglio"
+      }
+    ]
+  },
+  {
+    "id": "spazi_tattici",
+    "name": "Spazi Tattici",
+    "bgColor": "#cbd5e1",
+    "borderColor": "#334155",
+    "gridColor": "#b8c5d6",
+    "quicksand": [],
+    "obstacles": [
+      {
+        "x": 170,
+        "y": 100,
+        "w": 96,
+        "h": 38,
+        "color": "#475569",
+        "label": "Blocco"
+      },
+      {
+        "x": 534,
+        "y": 100,
+        "w": 96,
+        "h": 38,
+        "color": "#475569",
+        "label": "Blocco"
+      },
+      {
+        "x": 170,
+        "y": 312,
+        "w": 96,
+        "h": 38,
+        "color": "#475569",
+        "label": "Blocco"
+      },
+      {
+        "x": 534,
+        "y": 312,
+        "w": 96,
+        "h": 38,
+        "color": "#475569",
+        "label": "Blocco"
+      },
+      {
+        "x": 368,
+        "y": 193,
+        "w": 64,
+        "h": 64,
+        "color": "#64748b",
+        "label": "Pilastro"
+      }
+    ]
+  }
+]

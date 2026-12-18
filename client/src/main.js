@@ -1,0 +1,258 @@
+import Phaser from 'phaser';
+import { WORLD, EVENTS } from '../../shared/protocol.js';
+import characters from '../../shared/characters.json';
+import arenas from '../../shared/arenas.json';
+import { renderCharacterThumbnail } from './sprites.js';
+import { ArenaScene } from './scenes/ArenaScene.js';
+import { net } from './net.js';
+
+let selectedCharId = 'alessandro';
+let currentRoom = null;
+let lastLaunchMode = 'offline';
+
+const $ = (id) => document.getElementById(id);
+const uiOverlay = $('ui-overlay');
+const screenHome = $('screen-home');
+const screenLobby = $('screen-lobby');
+const errorBanner = $('error-banner');
+const gameoverOverlay = $('gameover-overlay');
+const nickInput = $('nickname-input');
+const roomCodeInput = $('room-code-input');
+
+for (const selId of ['offline-arena', 'lobby-arena']) {
+  const sel = $(selId);
+  arenas.forEach((a) => {
+    const opt = document.createElement('option');
+    opt.value = a.id;
+    opt.textContent = a.name;
+    sel.appendChild(opt);
+  });
+}
+
+function showError(msg) {
+  errorBanner.textContent = msg;
+  errorBanner.classList.remove('hidden');
+  setTimeout(() => errorBanner.classList.add('hidden'), 3800);
+}
+
+function buildCharGrid(containerId, infoId, onPick) {
+  const container = $(containerId);
+  const info = $(infoId);
+  container.innerHTML = '';
+
+  const updateInfo = () => {
+    const ch = characters.find((c) => c.id === selectedCharId) || characters[0];
+    info.style.borderLeftColor = ch.color;
+    info.innerHTML = `<b>${ch.name}</b> (${ch.maxHp} HP) — ${ch.trait}<br><b>Speciale:</b> ${ch.special.name} (${ch.special.chargeSec}s) — ${ch.special.description}`;
+  };
+
+  for (const ch of characters) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `char-card${ch.id === selectedCharId ? ' selected' : ''}`;
+    const thumb = document.createElement('canvas');
+    renderCharacterThumbnail(thumb, ch.id, 3);
+    const label = document.createElement('span');
+    label.textContent = ch.name;
+    btn.appendChild(thumb);
+    btn.appendChild(label);
+    btn.addEventListener('click', () => {
+      selectedCharId = ch.id;
+      refreshAllCharGrids();
+      onPick?.(ch.id);
+    });
+    container.appendChild(btn);
+  }
+  updateInfo();
+}
+
+function refreshAllCharGrids() {
+  buildCharGrid('char-grid-home', 'char-info-home', () => {
+    const ch = characters.find((c) => c.id === selectedCharId);
+    if (!nickInput.value.trim() && ch) nickInput.placeholder = `Es. ${ch.name}`;
+  });
+  buildCharGrid('char-grid-lobby', 'char-info-lobby', (id) => {
+    if (currentRoom) net.emit(EVENTS.SELECT_CHARACTER, { characterId: id });
+  });
+}
+refreshAllCharGrids();
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game-root',
+  width: WORLD.WIDTH,
+  height: WORLD.HEIGHT,
+  backgroundColor: '#14161f',
+  pixelArt: true,
+  roundPixels: true,
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH
+  },
+  scene: [ArenaScene]
+});
+
+function showGameOver(result) {
+  const winners = result?.winners || [];
+  const title = $('gameover-title');
+  const sub = $('gameover-subtitle');
+  const box = $('gameover-winners');
+  if (winners.length === 0) {
+    title.textContent = 'PAREGGIO!';
+    sub.textContent = 'Nessuno è rimasto in piedi.';
+    box.textContent = 'Doppio K.O.!';
+  } else if (winners.length > 1) {
+    title.textContent = 'PAREGGIO A TEMPO!';
+    sub.textContent = 'Stessa vita allo scadere del timer.';
+    box.textContent = winners.map((w) => `${w.name} (${w.hp} HP)`).join(' • ');
+  } else {
+    title.textContent = 'ABBIAMO UN VINCITORE!';
+    sub.textContent = result.reason === 'timer' ? 'Vittoria ai punti allo scadere del timer.' : 'Ultimo sopravvissuto nell\'arena!';
+    box.textContent = `🏆 ${winners[0].name} (${winners[0].hp} HP rimasti)`;
+  }
+
+  const rematchBtn = $('btn-rematch');
+  if (lastLaunchMode === 'online' && currentRoom && currentRoom.hostId !== net.id) {
+    rematchBtn.classList.add('hidden');
+  } else {
+    rematchBtn.classList.remove('hidden');
+  }
+  gameoverOverlay.classList.remove('hidden');
+}
+
+function launchOffline() {
+  lastLaunchMode = 'offline';
+  currentRoom = null;
+  uiOverlay.classList.add('hidden');
+  gameoverOverlay.classList.add('hidden');
+  game.scene.start('ArenaScene', {
+    mode: 'offline',
+    charId: selectedCharId,
+    nickname: nickInput.value.trim(),
+    arenaId: $('offline-arena').value,
+    count: Number($('offline-count').value),
+    timerSec: Number($('offline-timer').value),
+    onMatchOver: showGameOver
+  });
+}
+
+$('btn-offline').addEventListener('click', launchOffline);
+net.on(EVENTS.ERROR_MSG, (msg) => showError(msg));
+
+net.on(EVENTS.ROOM_STATE, (room) => {
+  currentRoom = room;
+  const isHost = room.hostId === net.id;
+
+  if (room.status === 'lobby') {
+    game.scene.start('ArenaScene', { standby: true });
+    screenHome.classList.add('hidden');
+    screenLobby.classList.remove('hidden');
+    uiOverlay.classList.remove('hidden');
+    gameoverOverlay.classList.add('hidden');
+
+    $('lobby-code').textContent = room.code;
+    $('lobby-count').textContent = room.players.length;
+    $('lobby-max').textContent = room.maxPlayers;
+
+    const list = $('lobby-players');
+    list.innerHTML = '';
+    room.players.forEach((p) => {
+      const ch = characters.find((c) => c.id === p.characterId) || characters[0];
+      const li = document.createElement('li');
+      const left = document.createElement('span');
+      left.textContent = `${p.name} ${p.id === room.hostId ? '👑' : ''}`;
+      left.style.fontWeight = '700';
+      const right = document.createElement('span');
+      right.textContent = ch.name;
+      right.style.color = ch.color;
+      right.style.fontWeight = '700';
+      li.appendChild(left);
+      li.appendChild(right);
+      list.appendChild(li);
+    });
+
+    $('lobby-mode').value = room.mode;
+    $('lobby-arena').value = room.arenaId;
+    $('lobby-timer').value = String(room.timerSec);
+    $('lobby-mode').disabled = !isHost;
+    $('lobby-arena').disabled = !isHost;
+    $('lobby-timer').disabled = !isHost;
+    $('btn-start-match').disabled = !isHost || room.players.length < 2;
+    $('btn-start-match').textContent = isHost
+      ? (room.players.length < 2 ? 'Attendi almeno 2 giocatori' : 'Avvia Partita')
+      : 'In attesa dell\'host...';
+  } else if (room.status === 'playing') {
+    lastLaunchMode = 'online';
+    uiOverlay.classList.add('hidden');
+    gameoverOverlay.classList.add('hidden');
+    game.scene.start('ArenaScene', { mode: 'online', arenaId: room.arenaId });
+  }
+});
+
+net.on(EVENTS.MATCH_OVER, (res) => showGameOver(res));
+
+$('btn-create-room').addEventListener('click', () => {
+  net.emit(EVENTS.CREATE_ROOM, {
+    nickname: nickInput.value.trim(),
+    characterId: selectedCharId,
+    mode: 'ffa7',
+    arenaId: $('offline-arena').value,
+    timerSec: Number($('offline-timer').value)
+  });
+});
+
+$('btn-join-room').addEventListener('click', () => {
+  const code = roomCodeInput.value.trim().toUpperCase();
+  if (code.length < 4) {
+    showError('Inserisci un codice stanza di 4 caratteri.');
+    return;
+  }
+  net.emit(EVENTS.JOIN_ROOM, {
+    code,
+    nickname: nickInput.value.trim(),
+    characterId: selectedCharId
+  });
+});
+
+for (const selId of ['lobby-mode', 'lobby-arena', 'lobby-timer']) {
+  $(selId).addEventListener('change', () => {
+    if (!currentRoom || currentRoom.hostId !== net.id) return;
+    net.emit(EVENTS.UPDATE_SETTINGS, {
+      mode: $('lobby-mode').value,
+      arenaId: $('lobby-arena').value,
+      timerSec: Number($('lobby-timer').value)
+    });
+  });
+}
+
+$('btn-start-match').addEventListener('click', () => net.emit(EVENTS.START_MATCH));
+$('btn-leave-room').addEventListener('click', () => {
+  net.emit(EVENTS.LEAVE_ROOM);
+  currentRoom = null;
+  screenLobby.classList.add('hidden');
+  screenHome.classList.remove('hidden');
+});
+
+$('btn-back-lobby').addEventListener('click', () => {
+  gameoverOverlay.classList.add('hidden');
+  game.scene.start('ArenaScene', { standby: true });
+  if (lastLaunchMode === 'online' && currentRoom) {
+    if (currentRoom.hostId === net.id) net.emit(EVENTS.RETURN_LOBBY);
+    else {
+      net.emit(EVENTS.LEAVE_ROOM);
+      currentRoom = null;
+      screenLobby.classList.add('hidden');
+      screenHome.classList.remove('hidden');
+      uiOverlay.classList.remove('hidden');
+    }
+  } else {
+    screenLobby.classList.add('hidden');
+    screenHome.classList.remove('hidden');
+    uiOverlay.classList.remove('hidden');
+  }
+});
+
+$('btn-rematch').addEventListener('click', () => {
+  if (lastLaunchMode === 'online') net.emit(EVENTS.START_MATCH);
+  else launchOffline();
+});

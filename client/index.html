@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Arena Brawler 8-Bit — I 7 Amici</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="rotate-warning">
+    <div class="rotate-box">
+      <div class="rotate-icon">📱↻</div>
+      <h2>Ruota lo smartphone in orizzontale</h2>
+      <p>Il gioco è pensato in Landscape per avere spazio per tutti i 7 amici e i comandi touch.</p>
+    </div>
+  </div>
+
+  <div id="game-root"></div>
+
+  <!-- Lobby / Menu Overlay -->
+  <div id="ui-overlay" class="overlay">
+    <div class="panel">
+      <header class="title-bar">
+        <h1>ARENA BRAWLER <span>8-BIT</span></h1>
+        <p class="subtitle">1 vs 1 • Tutti contro Tutti fino a 7 amici</p>
+      </header>
+
+      <div id="error-banner" class="error-banner hidden"></div>
+
+      <!-- Home Screen -->
+      <section id="screen-home">
+        <div class="home-grid">
+          <div class="home-col">
+            <label class="field-label" for="nickname-input">Il tuo nome</label>
+            <input id="nickname-input" type="text" maxlength="14" placeholder="Es. Ale" autocomplete="off" />
+
+            <label class="field-label">Scegli il personaggio</label>
+            <div id="char-grid-home" class="char-grid"></div>
+            <div id="char-info-home" class="char-info"></div>
+          </div>
+
+          <div class="home-col actions-col">
+            <div class="card">
+              <h3>Partita Rapida</h3>
+              <button id="btn-offline" class="btn btn-primary btn-block">Prova Subito vs Bot (Offline)</button>
+              <div class="inline-options">
+                <select id="offline-arena"></select>
+                <select id="offline-count">
+                  <option value="2">1 vs 1 (1 bot)</option>
+                  <option value="7" selected>Arena a 7 (6 bot)</option>
+                </select>
+                <select id="offline-timer">
+                  <option value="0">Senza timer</option>
+                  <option value="60">60 sec</option>
+                  <option value="90" selected>90 sec</option>
+                  <option value="120">120 sec</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Multiplayer Online</h3>
+              <button id="btn-create-room" class="btn btn-accent btn-block">Crea Nuova Stanza</button>
+              <div class="join-row">
+                <input id="room-code-input" type="text" maxlength="4" placeholder="CODICE" autocomplete="off" />
+                <button id="btn-join-room" class="btn btn-secondary">Entra</button>
+              </div>
+            </div>
+
+            <p class="tiny-hint">
+              PC: <b>WASD/Frecce</b> muovi • <b>Spazio/J</b> tap attacca / tieni parata • <b>K/E</b> oggetto o speciale
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Room Lobby Screen -->
+      <section id="screen-lobby" class="hidden">
+        <div class="lobby-top">
+          <div>
+            <span class="badge-label">CODICE STANZA</span>
+            <strong id="lobby-code" class="room-code">----</strong>
+          </div>
+          <div class="lobby-settings">
+            <select id="lobby-mode">
+              <option value="ffa7">Tutti vs Tutti (max 7)</option>
+              <option value="1v1">1 vs 1 (max 2)</option>
+            </select>
+            <select id="lobby-arena"></select>
+            <select id="lobby-timer">
+              <option value="0">Senza timer</option>
+              <option value="60">60s</option>
+              <option value="90">90s</option>
+              <option value="120">120s</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="home-grid">
+          <div class="home-col">
+            <h3>Giocatori connessi (<span id="lobby-count">0</span>/<span id="lobby-max">7</span>)</h3>
+            <ul id="lobby-players" class="player-list"></ul>
+          </div>
+          <div class="home-col">
+            <h3>Cambia personaggio</h3>
+            <div id="char-grid-lobby" class="char-grid"></div>
+            <div id="char-info-lobby" class="char-info"></div>
+          </div>
+        </div>
+
+        <div class="lobby-footer">
+          <button id="btn-leave-room" class="btn btn-secondary">Esci</button>
+          <button id="btn-start-match" class="btn btn-primary">Avvia Partita</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Match Over Overlay -->
+  <div id="gameover-overlay" class="overlay hidden">
+    <div class="panel gameover-panel">
+      <h2 id="gameover-title">FINE PARTITA!</h2>
+      <p id="gameover-subtitle"></p>
+      <div id="gameover-winners" class="winner-box"></div>
+      <div class="lobby-footer">
+        <button id="btn-back-lobby" class="btn btn-secondary">Torna al Menu</button>
+        <button id="btn-rematch" class="btn btn-primary">Rivincita</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

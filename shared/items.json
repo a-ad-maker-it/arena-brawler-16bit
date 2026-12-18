@@ -1,0 +1,77 @@
+[
+  {
+    "id": "hamburger",
+    "name": "Hamburger",
+    "color": "#e67700",
+    "description": "Toglie 4 HP agli altri, ma cura +4 HP a Fede e Mattia!",
+    "effectsByCharacter": {
+      "sasha": -4,
+      "stefano": -4,
+      "giovi": -2,
+      "fede": 4,
+      "mattia": 4,
+      "garo": -4,
+      "alessandro": -4
+    }
+  },
+  {
+    "id": "caffe",
+    "name": "Caffè Bollente",
+    "color": "#5c3d2e",
+    "description": "Cura +3 HP a Giovi e Alessandro, brucia gli altri (-3 HP).",
+    "effectsByCharacter": {
+      "sasha": -3,
+      "stefano": -3,
+      "giovi": 3,
+      "fede": -3,
+      "mattia": -3,
+      "garo": -3,
+      "alessandro": 3
+    }
+  },
+  {
+    "id": "birra",
+    "name": "Boccale Misterioso",
+    "color": "#f08c00",
+    "description": "Ricarica +4 HP a Sasha e Garo, stende gli altri (-3 HP).",
+    "effectsByCharacter": {
+      "sasha": 4,
+      "stefano": -3,
+      "giovi": -3,
+      "fede": -3,
+      "mattia": -2,
+      "garo": 4,
+      "alessandro": -3
+    }
+  },
+  {
+    "id": "ciabatta",
+    "name": "Ciabatta Volante",
+    "color": "#1c7ed6",
+    "description": "Colpisce duro tutti (-4 HP), tranne Stefano (-1 HP).",
+    "effectsByCharacter": {
+      "sasha": -4,
+      "stefano": -1,
+      "giovi": -4,
+      "fede": -4,
+      "mattia": -4,
+      "garo": -4,
+      "alessandro": -4
+    }
+  },
+  {
+    "id": "peperoncino",
+    "name": "Peperoncino Boom",
+    "color": "#e03131",
+    "description": "Stende chi non regge il piccante (-5 HP), cura +2 Stefano!",
+    "effectsByCharacter": {
+      "sasha": -3,
+      "stefano": 2,
+      "giovi": -5,
+      "fede": -2,
+      "mattia": -5,
+      "garo": -3,
+      "alessandro": -5
+    }
+  }
+]

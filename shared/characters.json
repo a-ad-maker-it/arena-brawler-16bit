@@ -1,0 +1,120 @@
+[
+  {
+    "id": "sasha",
+    "name": "Sasha",
+    "trait": "Barba scura, massiccio",
+    "color": "#c92a2a",
+    "maxHp": 22,
+    "speedMult": 0.94,
+    "special": {
+      "id": "spallata_colosso",
+      "name": "Spallata del Colosso",
+      "type": "dash_slam",
+      "damage": 4,
+      "range": 96,
+      "chargeSec": 12,
+      "description": "Scatto potente che travolge e respinge i nemici vicini (rompe la parata)."
+    }
+  },
+  {
+    "id": "stefano",
+    "name": "Stefano",
+    "trait": "Molti capelli, naso aquilino",
+    "color": "#2f9e44",
+    "maxHp": 20,
+    "speedMult": 1.0,
+    "special": {
+      "id": "impatto_aquilino",
+      "name": "Impatto Aquilino",
+      "type": "melee_heavy",
+      "damage": 5,
+      "range": 88,
+      "chargeSec": 11,
+      "description": "Colpo ravvicinato fulmineo che spezza la parata."
+    }
+  },
+  {
+    "id": "giovi",
+    "name": "Giovi",
+    "trait": "Occhiali e nido tra i capelli",
+    "color": "#1971c2",
+    "maxHp": 20,
+    "speedMult": 1.02,
+    "special": {
+      "id": "caos_nido",
+      "name": "Caos dal Nido",
+      "type": "aoe_pulse",
+      "damage": 3,
+      "range": 122,
+      "chargeSec": 12,
+      "description": "Onda d'urto circolare dal nido che colpisce tutti attorno."
+    }
+  },
+  {
+    "id": "fede",
+    "name": "Fede",
+    "trait": "Pelle più scura, tatuato, più muscoloso",
+    "color": "#d9480f",
+    "maxHp": 21,
+    "speedMult": 0.97,
+    "special": {
+      "id": "corpo_acciaio",
+      "name": "Corpo d'Acciaio",
+      "type": "invulnerable",
+      "durationMs": 4000,
+      "chargeSec": 14,
+      "description": "Difesa automatica totale invulnerabile per 4 secondi."
+    }
+  },
+  {
+    "id": "mattia",
+    "name": "Mattia",
+    "trait": "Tatuaggi, chiaro, atletico e alto",
+    "color": "#7048e8",
+    "maxHp": 20,
+    "speedMult": 1.06,
+    "special": {
+      "id": "combo_atletica",
+      "name": "Combo Atletica",
+      "type": "dash_slam",
+      "damage": 4,
+      "range": 106,
+      "chargeSec": 11,
+      "description": "Balzo veloce che attraversa l'arena e colpisce sulla traiettoria."
+    }
+  },
+  {
+    "id": "garo",
+    "name": "Garo",
+    "trait": "Capelli ricci neri, poca barba",
+    "color": "#0b7285",
+    "maxHp": 20,
+    "speedMult": 1.03,
+    "special": {
+      "id": "onda_riccia",
+      "name": "Onda Riccia",
+      "type": "aoe_pulse",
+      "damage": 3,
+      "range": 116,
+      "chargeSec": 11,
+      "description": "Scarica ad area che rompe lo stallo e spinge via gli amici."
+    }
+  },
+  {
+    "id": "alessandro",
+    "name": "Alessandro",
+    "trait": "Alto, magro, capelli bianchi, poca barba",
+    "color": "#c2255c",
+    "maxHp": 19,
+    "speedMult": 1.1,
+    "special": {
+      "id": "unghia_lunga",
+      "name": "Unghia del Piede Lunga",
+      "type": "melee_heavy",
+      "damage": 5,
+      "range": 114,
+      "chargeSec": 10,
+      "description": "Allungo a sorpresa a grande portata che supera la guardia."
+    }
+  }
+]
