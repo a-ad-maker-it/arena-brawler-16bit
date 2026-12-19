@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Arena Brawler 16-Bit — I 7 Amici</title>
   <link rel="preload" as="image" href="/splash-viverone.png" fetchpriority="high" />
+  <link rel="preload" as="audio" href="/audio/03_Rock_Anthem_Heavy_Intro.wav" />
+  <link rel="preload" as="audio" href="/audio/02_Rock_Anthem_Pop_Punk.wav" />
   <link rel="stylesheet" href="./src/style.css" />
   <style>
     #splash-cover {
@@ -42,6 +44,29 @@
       #splash-cover img {
         object-fit: contain;
       }
+    }
+
+    .splash-press-start {
+      position: fixed;
+      bottom: max(62px, calc(env(safe-area-inset-bottom) + 44px));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 22px;
+      border-radius: 10px;
+      background: rgba(13, 15, 24, 0.88);
+      border: 2px solid #ffd43b;
+      color: #ffd43b;
+      font: 900 18px/1 monospace;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      box-shadow: 0 0 24px rgba(255, 212, 59, 0.45);
+      animation: pressStartBlink 0.9s steps(2, start) infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pressStartBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.25; }
     }
 
     .splash-skip {
@@ -80,7 +105,7 @@
       height: 100%;
       background: linear-gradient(90deg, #ff5ec4, #ffd43b);
       transform-origin: left center;
-      animation: splashDrain 5s linear forwards;
+      animation: splashDrain 10s linear forwards;
     }
 
     @keyframes splashDrain {
@@ -88,8 +113,16 @@
       to { transform: scaleX(0); }
     }
 
+    #btn-toggle-bgm {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 900;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       #splash-cover,
+      .splash-press-start,
       .splash-progress > span {
         transition: none;
         animation: none;
@@ -98,17 +131,22 @@
   </style>
 </head>
 <body>
-  <!-- Copertina di avvio (5s oppure tap/click per chiudere) -->
-  <div id="splash-cover" role="button" tabindex="0" aria-label="Entra nel gioco">
+  <button id="btn-toggle-bgm" type="button" class="btn btn-secondary" aria-pressed="false">
+    🎵 Musica: ON
+  </button>
+
+  <!-- Copertina di avvio (10s oppure qualsiasi tasto/tap/click) -->
+  <div id="splash-cover" role="button" tabindex="0" aria-label="Press Start">
     <img
       src="/splash-viverone.png"
       alt="Grand Theft Maricones - Viverone City"
       decoding="async"
       fetchpriority="high"
     />
+    <div class="splash-press-start">PRESS START</div>
     <div class="splash-skip">
-      <span>Tocca per entrare</span>
-      <span id="splash-countdown">5s</span>
+      <span>Qualsiasi tasto o tap</span>
+      <span id="splash-countdown">10s</span>
     </div>
     <div class="splash-progress" aria-hidden="true"><span></span></div>
   </div>
@@ -241,13 +279,26 @@
       const countdownEl = document.getElementById('splash-countdown');
       if (!splash) return;
 
-      const DURATION_MS = 5000;
+      const DURATION_MS = 10000;
       const startedAt = performance.now();
       let closed = false;
+
+      const notifyInteract = () => {
+        window.dispatchEvent(new CustomEvent('splash:interact'));
+      };
+
+      const onAnyKey = (e) => {
+        if (closed) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        e.preventDefault();
+        notifyInteract();
+        dismiss();
+      };
 
       const cleanup = () => {
         window.clearTimeout(autoTimer);
         window.clearInterval(tickTimer);
+        window.removeEventListener('keydown', onAnyKey);
         window.dispatchEvent(new CustomEvent('splash:dismissed'));
         window.setTimeout(() => splash.remove(), 380);
       };
@@ -266,13 +317,11 @@
 
       const autoTimer = window.setTimeout(dismiss, DURATION_MS);
 
-      splash.addEventListener('pointerdown', dismiss, { once: true });
-      splash.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          dismiss();
-        }
-      });
+      splash.addEventListener('pointerdown', () => {
+        notifyInteract();
+        dismiss();
+      }, { once: true });
+      window.addEventListener('keydown', onAnyKey);
     })();
   </script>
   <script type="module" src="./src/main.js"></script>

@@ -6,6 +6,7 @@ import { renderCharacterThumbnail } from './sprites.js';
 import { ArenaScene } from './scenes/ArenaScene.js';
 import { net } from './net.js';
 import { sfx } from './audio.js';
+import { bgm } from './bgm.js';
 
 let selectedCharId = 'alessandro';
 let currentRoom = null;
@@ -20,22 +21,33 @@ const gameoverOverlay = $('gameover-overlay');
 const nickInput = $('nickname-input');
 const roomCodeInput = $('room-code-input');
 
-const splash = document.getElementById('splash-cover');
-if (splash) {
-  let dismissed = false;
-  const dismiss = () => {
-    if (dismissed) return;
-    dismissed = true;
-    clearTimeout(timer);
-    splash.classList.add('is-hidden');
-    window.setTimeout(() => splash.remove(), 380);
-  };
+// Audio intro/menu (la chiusura a 10s / tap / tasto è gestita in index.html)
+const bgmBtn = $('btn-toggle-bgm');
+const syncBgmBtn = () => {
+  if (!bgmBtn) return;
+  const muted = bgm.isMuted();
+  bgmBtn.textContent = muted ? '🔇 Musica: OFF' : '🎵 Musica: ON';
+  bgmBtn.setAttribute('aria-pressed', String(muted));
+};
+syncBgmBtn();
 
-  const timer = window.setTimeout(dismiss, 5000);
-  splash.addEventListener('pointerdown', dismiss, { once: true });
-  splash.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') dismiss();
-  });
+bgmBtn?.addEventListener('click', () => {
+  bgm.toggleMute();
+  syncBgmBtn();
+});
+
+window.addEventListener('splash:interact', () => bgm.unlockAndPlayPending(), { once: true });
+window.addEventListener('pointerdown', () => bgm.unlockAndPlayPending(), { once: true });
+window.addEventListener('keydown', () => bgm.unlockAndPlayPending(), { once: true });
+
+if ($('splash-cover')) {
+  bgm.playIntro();
+  window.addEventListener('splash:dismissed', () => {
+    bgm.unlockAndPlayPending();
+    bgm.playMenu();
+  }, { once: true });
+} else {
+  bgm.playMenu();
 }
 
 for (const selId of ['offline-arena', 'lobby-arena']) {
@@ -112,7 +124,6 @@ const game = new Phaser.Game({
   scene: [ArenaScene]
 });
 
-// Adatta il contenitore all'area visibile reale di Android (escludendo la barra di Chrome)
 const gameRoot = $('game-root');
 
 function syncViewport() {
@@ -136,7 +147,6 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', syncViewport);
 }
 
-// Pulsante rapido Schermo Intero (nasconde la barra di Chrome e blocca l'orizzontale)
 const fsBtn = document.createElement('button');
 fsBtn.type = 'button';
 fsBtn.className = 'fs-btn';
@@ -157,7 +167,6 @@ fsBtn.addEventListener('click', async () => {
 });
 document.body.appendChild(fsBtn);
 
-// Pulsante rapido Audio on/off
 const muteBtn = document.createElement('button');
 muteBtn.type = 'button';
 muteBtn.className = 'fs-btn';
@@ -172,6 +181,7 @@ muteBtn.addEventListener('click', () => {
 document.body.appendChild(muteBtn);
 
 function showGameOver(result) {
+  bgm.playMenu();
   const winners = result?.winners || [];
   const title = $('gameover-title');
   const sub = $('gameover-subtitle');
@@ -189,14 +199,16 @@ function showGameOver(result) {
     sub.textContent = result.reason === 'timer' ? 'Vittoria ai punti allo scadere del timer.' : 'Ultimo sopravvissuto nell\'arena!';
     box.textContent = `🏆 ${winners[0].name} (${winners[0].hp} HP rimasti)`;
   }
-const ranking = result?.ranking || [];
-if (ranking.length > 0) {
-  box.innerHTML = ranking.map((p, idx) => {
-    const badge = idx === 0 ? '👑 RE' : `${idx + 1}°`;
-    const hpTxt = p.hp > 0 ? `${p.hp} HP` : 'K.O.';
-    return `<div style="padding:3px 0;${idx === 0 ? 'color:#ffd43b;font-weight:800;' : ''}">${badge} — ${p.name} (${hpTxt})</div>`;
-  }).join('');
-}
+
+  const ranking = result?.ranking || [];
+  if (ranking.length > 0) {
+    box.innerHTML = ranking.map((p, idx) => {
+      const badge = idx === 0 ? '👑 RE' : `${idx + 1}°`;
+      const hpTxt = p.hp > 0 ? `${p.hp} HP` : 'K.O.';
+      return `<div style="padding:3px 0;${idx === 0 ? 'color:#ffd43b;font-weight:800;' : ''}">${badge} — ${p.name} (${hpTxt})</div>`;
+    }).join('');
+  }
+
   const rematchBtn = $('btn-rematch');
   if (lastLaunchMode === 'online' && currentRoom && currentRoom.hostId !== net.id) {
     rematchBtn.classList.add('hidden');
@@ -209,6 +221,7 @@ if (ranking.length > 0) {
 function launchOffline() {
   lastLaunchMode = 'offline';
   currentRoom = null;
+  bgm.stopAll();
   uiOverlay.classList.add('hidden');
   gameoverOverlay.classList.add('hidden');
   game.scene.start('ArenaScene', {
@@ -230,6 +243,7 @@ net.on(EVENTS.ROOM_STATE, (room) => {
   const isHost = room.hostId === net.id;
 
   if (room.status === 'lobby') {
+    bgm.playMenu();
     game.scene.start('ArenaScene', { standby: true });
     screenHome.classList.add('hidden');
     screenLobby.classList.remove('hidden');
@@ -269,6 +283,7 @@ net.on(EVENTS.ROOM_STATE, (room) => {
       : 'In attesa dell\'host...';
   } else if (room.status === 'playing') {
     lastLaunchMode = 'online';
+    bgm.stopAll();
     uiOverlay.classList.add('hidden');
     gameoverOverlay.classList.add('hidden');
     game.scene.start('ArenaScene', { mode: 'online', arenaId: room.arenaId });
@@ -330,11 +345,13 @@ $('btn-back-lobby').addEventListener('click', () => {
       screenLobby.classList.add('hidden');
       screenHome.classList.remove('hidden');
       uiOverlay.classList.remove('hidden');
+      bgm.playMenu();
     }
   } else {
     screenLobby.classList.add('hidden');
     screenHome.classList.remove('hidden');
     uiOverlay.classList.remove('hidden');
+    bgm.playMenu();
   }
 });
 
