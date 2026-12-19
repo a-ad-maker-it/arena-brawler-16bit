@@ -21,7 +21,6 @@ const gameoverOverlay = $('gameover-overlay');
 const nickInput = $('nickname-input');
 const roomCodeInput = $('room-code-input');
 
-// Audio intro/menu (la chiusura a 10s / tap / tasto è gestita in index.html)
 const bgmBtn = $('btn-toggle-bgm');
 const syncBgmBtn = () => {
   if (!bgmBtn) return;
@@ -42,6 +41,19 @@ window.addEventListener('keydown', () => bgm.unlockAndPlayPending(), { once: tru
 
 if ($('splash-cover')) {
   bgm.playIntro();
+  const splashAudioBtn = $('splash-audio-btn');
+  if (splashAudioBtn) {
+    splashAudioBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    splashAudioBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      bgm.setMuted(false);
+      syncBgmBtn();
+      bgm.tracks.intro.currentTime = 0;
+      bgm.tracks.intro.play().catch((err) => console.error('Errore audio intro:', err));
+      splashAudioBtn.textContent = '🔊 AUDIO ATTIVO';
+    });
+  }
+
   window.addEventListener('splash:dismissed', () => {
     bgm.unlockAndPlayPending();
     bgm.playMenu();

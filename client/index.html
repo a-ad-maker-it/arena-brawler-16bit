@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d0f18" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Arena Brawler 16-Bit — I 7 Amici</title>
+  <title>Arena Brawler 16-Bit — Viverone City</title>
   <link rel="preload" as="image" href="/splash-viverone.png" fetchpriority="high" />
   <link rel="preload" as="audio" href="/audio/03_Rock_Anthem_Heavy_Intro.wav" />
   <link rel="preload" as="audio" href="/audio/02_Rock_Anthem_Pop_Punk.wav" />
   <link rel="stylesheet" href="./src/style.css" />
   <style>
+    /* ===== SPLASH SCREEN ===== */
     #splash-cover {
       position: fixed;
       inset: 0;
@@ -44,6 +45,30 @@
       #splash-cover img {
         object-fit: contain;
       }
+    }
+
+    #splash-audio-btn {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 11px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(255, 46, 147, 0.92), rgba(112, 72, 232, 0.92));
+      border: 2px solid #ffd43b;
+      color: #ffffff;
+      font: 900 13px/1 system-ui, -apple-system, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 0 0 22px rgba(255, 46, 147, 0.6);
+      cursor: pointer;
+      z-index: 10000;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    #splash-audio-btn:hover {
+      transform: translateX(-50%) scale(1.05);
+      box-shadow: 0 0 28px rgba(255, 212, 59, 0.75);
     }
 
     .splash-press-start {
@@ -103,7 +128,7 @@
       display: block;
       width: 100%;
       height: 100%;
-      background: linear-gradient(90deg, #ff5ec4, #ffd43b);
+      background: linear-gradient(90deg, #ff2e93, #ff922b, #ffd43b);
       transform-origin: left center;
       animation: splashDrain 10s linear forwards;
     }
@@ -113,11 +138,166 @@
       to { transform: scaleX(0); }
     }
 
+    /* ===== TEMA GTA 6 / VIVERONE CITY PER MENU ===== */
     #btn-toggle-bgm {
       position: fixed;
       top: max(12px, env(safe-area-inset-top));
       right: max(12px, env(safe-area-inset-right));
       z-index: 900;
+      background: rgba(18, 12, 34, 0.86);
+      border: 1px solid rgba(255, 94, 196, 0.65);
+      color: #ffe3f6;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 16px rgba(255, 46, 147, 0.25);
+      backdrop-filter: blur(8px);
+    }
+
+    #ui-overlay {
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255, 46, 147, 0.28), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(0, 229, 255, 0.22), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(255, 146, 43, 0.25), transparent 50%),
+        linear-gradient(160deg, #0c0918 0%, #19102e 52%, #110c1f 100%);
+    }
+
+    #ui-overlay .panel,
+    #gameover-overlay .panel {
+      background: rgba(15, 11, 29, 0.84);
+      border: 1.5px solid rgba(255, 94, 196, 0.45);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        0 0 32px rgba(255, 46, 147, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      border-radius: 18px;
+    }
+
+    #ui-overlay .title-bar h1 {
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ff5ec4 0%, #ff922b 52%, #ffd43b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 3px 12px rgba(255, 94, 196, 0.35));
+    }
+
+    #ui-overlay .title-bar h1 span {
+      background: linear-gradient(90deg, #00e5ff, #74c0fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    #ui-overlay .title-bar .subtitle {
+      color: #d8c8f5;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    #ui-overlay .card {
+      background: linear-gradient(180deg, rgba(31, 21, 56, 0.85), rgba(18, 13, 34, 0.9));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    #ui-overlay .card h3 {
+      color: #ffd43b;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    #ui-overlay input[type="text"],
+    #ui-overlay select {
+      background: rgba(10, 8, 22, 0.85);
+      border: 1px solid rgba(116, 192, 252, 0.35);
+      color: #ffffff;
+      border-radius: 10px;
+    }
+
+    #ui-overlay input[type="text"]:focus,
+    #ui-overlay select:focus {
+      outline: none;
+      border-color: #ff5ec4;
+      box-shadow: 0 0 0 3px rgba(255, 94, 196, 0.25);
+    }
+
+    /* TASTO PROVA SUBITO (STILE GTA 6 SUNSET NEON) */
+    #btn-offline {
+      background: linear-gradient(135deg, #ff2e93 0%, #ff7a00 55%, #ffd43b 100%);
+      color: #12091d;
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      border: 2px solid rgba(255, 243, 191, 0.75);
+      border-radius: 12px;
+      padding: 13px 16px;
+      box-shadow:
+        0 8px 22px rgba(255, 46, 147, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    #btn-offline:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: 0 12px 28px rgba(255, 122, 0, 0.55);
+    }
+
+    #btn-offline:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    /* TASTO CREA NUOVA STANZA (STILE GTA 6 VICE CYAN/VIOLET) */
+    #btn-create-room {
+      background: linear-gradient(135deg, #00e5ff 0%, #4c6ef5 55%, #ae3ec9 100%);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      border: 2px solid rgba(165, 243, 252, 0.75);
+      border-radius: 12px;
+      padding: 13px 16px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      box-shadow:
+        0 8px 22px rgba(0, 229, 255, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    #btn-create-room:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 12px 28px rgba(174, 62, 201, 0.55);
+    }
+
+    #btn-create-room:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    #btn-join-room {
+      background: rgba(255, 94, 196, 0.2);
+      border: 1.5px solid #ff5ec4;
+      color: #ffe3f6;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-radius: 10px;
+    }
+
+    #btn-join-room:hover {
+      background: rgba(255, 94, 196, 0.35);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -143,6 +323,7 @@
       decoding="async"
       fetchpriority="high"
     />
+    <button id="splash-audio-btn" type="button">🔊 ATTIVA AUDIO INTRO</button>
     <div class="splash-press-start">PRESS START</div>
     <div class="splash-skip">
       <span>Qualsiasi tasto o tap</span>
@@ -166,7 +347,7 @@
     <div class="panel">
       <header class="title-bar">
         <h1>ARENA BRAWLER <span>16-BIT</span></h1>
-        <p class="subtitle">1 vs 1 • Tutti contro Tutti fino a 7 amici</p>
+        <p class="subtitle">Viverone City • 1 vs 1 • Tutti contro Tutti fino a 7 amici</p>
       </header>
 
       <div id="error-banner" class="error-banner hidden"></div>
@@ -186,7 +367,7 @@
           <div class="home-col actions-col">
             <div class="card">
               <h3>Partita Rapida</h3>
-              <button id="btn-offline" class="btn btn-primary btn-block">Prova Subito vs Bot (Offline)</button>
+              <button id="btn-offline" class="btn btn-primary btn-block">⚡ Prova Subito vs Bot</button>
               <div class="inline-options">
                 <select id="offline-arena"></select>
                 <select id="offline-count">
@@ -204,7 +385,7 @@
 
             <div class="card">
               <h3>Multiplayer Online</h3>
-              <button id="btn-create-room" class="btn btn-accent btn-block">Crea Nuova Stanza</button>
+              <button id="btn-create-room" class="btn btn-accent btn-block">🌴 Crea Nuova Stanza</button>
               <div class="join-row">
                 <input id="room-code-input" type="text" maxlength="4" placeholder="CODICE" autocomplete="off" />
                 <button id="btn-join-room" class="btn btn-secondary">Entra</button>
@@ -317,10 +498,11 @@
 
       const autoTimer = window.setTimeout(dismiss, DURATION_MS);
 
-      splash.addEventListener('pointerdown', () => {
+      splash.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#splash-audio-btn')) return;
         notifyInteract();
         dismiss();
-      }, { once: true });
+      });
       window.addEventListener('keydown', onAnyKey);
     })();
   </script>
