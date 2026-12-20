@@ -46,8 +46,10 @@ export class RoomManager {
       hostId: socket.id,
       status: 'lobby',
       mode: mode === MODES.DUEL ? MODES.DUEL : MODES.FFA,
+      maxPlayers: mode === MODES.DUEL ? 2 : 7,
       arenaId: getArenaById(arenaId).id,
       timerSec: [0, 60, 90, 120].includes(Number(timerSec)) ? Number(timerSec) : 90,
+      fillWithBots: false,
       players: new Map(),
       groundItems: [],
       projectiles: [],
@@ -68,9 +70,9 @@ export class RoomManager {
       socket.emit(EVENTS.ERROR_MSG, 'Stanza non trovata. Controlla il codice.');
       return null;
     }
-    const maxPlayers = room.mode === MODES.DUEL ? 2 : 7;
-    if (room.players.size >= maxPlayers) {
-      socket.emit(EVENTS.ERROR_MSG, `Stanza piena (max ${maxPlayers} giocatori).`);
+    const humanCount = [...room.players.values()].filter((player) => !player.isBot).length;
+    if (humanCount >= room.maxPlayers) {
+      socket.emit(EVENTS.ERROR_MSG, `Stanza piena (max ${room.maxPlayers} giocatori).`);
       return null;
     }
     if (room.status === 'playing') {
@@ -94,11 +96,19 @@ export class RoomManager {
 
   _addPlayer(room, socket, nickname, characterId) {
     const charId = this._pickDefaultCharacter(room, characterId);
-    const ch = getCharacterById(charId);
-    const player = {
-      id: socket.id,
-      name: cleanName(nickname || ch.name),
+    const player = this._makePlayer(socket.id, nickname, charId);
+    room.players.set(socket.id, player);
+    this.socketRoom.set(socket.id, room.code);
+    socket.join(room.code);
+  }
+
+  _makePlayer(id, nickname, characterId, isBot = false) {
+    const ch = getCharacterById(characterId);
+    return {
+      id,
+      name: isBot ? nickname : cleanName(nickname || ch.name),
       characterId: ch.id,
+      isBot,
       x: 400,
       y: 225,
       facing: 1,
@@ -119,11 +129,31 @@ export class RoomManager {
       attackAnimUntil: 0,
       hitFlashUntil: 0,
       lastAttackAt: 0,
-      actionState: 'idle'
+      actionState: 'idle',
+      aiNextDecision: 0
     };
-    room.players.set(socket.id, player);
-    this.socketRoom.set(socket.id, room.code);
-    socket.join(room.code);
+  }
+
+  _addBots(room) {
+    const usedCharacters = new Set(
+      [...room.players.values()].filter((player) => !player.isBot).map((player) => player.characterId)
+    );
+    let botNumber = 1;
+    while (room.players.size < room.maxPlayers) {
+      const available = CHARACTERS.filter((character) => !usedCharacters.has(character.id));
+      const characterPool = available.length > 0 ? available : CHARACTERS;
+      const character = characterPool[Math.floor(Math.random() * characterPool.length)];
+      const id = `bot_${room.code}_${botNumber}`;
+      room.players.set(id, this._makePlayer(id, `${character.name} (BOT)`, character.id, true));
+      usedCharacters.add(character.id);
+      botNumber += 1;
+    }
+  }
+
+  _removeBots(room) {
+    for (const [id, player] of room.players) {
+      if (player.isBot) room.players.delete(id);
+    }
   }
 
   leaveRoom(socket) {
@@ -136,14 +166,16 @@ export class RoomManager {
     if (!room) return;
     room.players.delete(socket.id);
 
-    if (room.players.size === 0) {
+    const humans = [...room.players.values()].filter((player) => !player.isBot);
+    if (humans.length === 0) {
       this._stopLoop(room);
+      this._removeBots(room);
       this.rooms.delete(code);
       return;
     }
 
     if (room.hostId === socket.id) {
-      room.hostId = room.players.keys().next().value;
+      room.hostId = humans[0].id;
     }
 
     if (room.status === 'playing') {
@@ -164,7 +196,7 @@ export class RoomManager {
     this.emitRoomState(room);
   }
 
-  updateSettings(socket, { mode, arenaId, timerSec }) {
+  updateSettings(socket, { mode, arenaId, timerSec, fillWithBots }) {
     const room = this._getRoomBySocket(socket);
     if (!room || room.status !== 'lobby' || room.hostId !== socket.id) return;
     if (mode === MODES.DUEL || mode === MODES.FFA) {
@@ -172,22 +204,28 @@ export class RoomManager {
         socket.emit(EVENTS.ERROR_MSG, "Ci sono già più di 2 giocatori per l'1v1.");
       } else {
         room.mode = mode;
+        room.maxPlayers = mode === MODES.DUEL ? 2 : 7;
       }
     }
     if (arenaId) room.arenaId = getArenaById(arenaId).id;
     if ([0, 60, 90, 120].includes(Number(timerSec))) {
       room.timerSec = Number(timerSec);
     }
+    room.fillWithBots = Boolean(fillWithBots);
     this.emitRoomState(room);
   }
 
   startMatch(socket) {
     const room = this._getRoomBySocket(socket);
     if (!room || room.hostId !== socket.id) return;
-    if (room.players.size < 2) {
+    const humanPlayers = [...room.players.values()].filter((player) => !player.isBot);
+    if (humanPlayers.length < 2) {
       socket.emit(EVENTS.ERROR_MSG, 'Servono almeno 2 giocatori in stanza per iniziare!');
       return;
     }
+
+    this._removeBots(room);
+    if (room.fillWithBots) this._addBots(room);
 
     const arena = getArenaById(room.arenaId);
     const now = Date.now();
@@ -223,6 +261,7 @@ export class RoomManager {
       p.hitFlashUntil = 0;
       p.lastAttackAt = 0;
       p.actionState = 'idle';
+      p.aiNextDecision = now;
     });
 
     this.emitRoomState(room);
@@ -233,6 +272,7 @@ export class RoomManager {
     const room = this._getRoomBySocket(socket);
     if (!room || room.hostId !== socket.id) return;
     this._stopLoop(room);
+    this._removeBots(room);
     room.status = 'lobby';
     room.groundItems = [];
     room.projectiles = [];
@@ -287,7 +327,11 @@ export class RoomManager {
     if (!room || room.status !== 'playing') return;
     const attacker = room.players.get(socket.id);
     if (!attacker || !attacker.alive) return;
+    this._attack(room, attacker);
+  }
 
+  _attack(room, attacker) {
+    if (room.status !== 'playing' || !attacker.alive) return;
     const now = Date.now();
     if (now < attacker.stunUntil || now < attacker.ghostUntil) return;
     if (now - attacker.lastAttackAt < WORLD.ATTACK_COOLDOWN_MS) return;
@@ -572,6 +616,108 @@ export class RoomManager {
     }
   }
 
+  _runBot(room, bot, now) {
+    if (now < bot.aiNextDecision) return;
+    bot.aiNextDecision = now + 380 + Math.random() * 280;
+
+    if (now < bot.stunUntil) {
+      bot.moveX = 0;
+      bot.moveY = 0;
+      bot.blocking = false;
+      bot.blockStartedAt = 0;
+      return;
+    }
+
+    if (bot.hp < bot.maxHp - 8) {
+      const beer = room.groundItems.find((item) => item.itemId === 'birra');
+      if (beer) {
+        const distance = Math.hypot(beer.x - bot.x, beer.y - bot.y);
+        if (distance < 220 && distance > 1) {
+          bot.blocking = false;
+          bot.blockStartedAt = 0;
+          bot.moveX = (beer.x - bot.x) / distance;
+          bot.moveY = (beer.y - bot.y) / distance;
+          bot.facing = bot.moveX >= 0 ? 1 : -1;
+          return;
+        }
+      }
+    }
+
+    let target = null;
+    let bestDistance = Infinity;
+    for (const opponent of room.players.values()) {
+      if (opponent.id === bot.id || !opponent.alive || now < opponent.ghostUntil) continue;
+      const distance = Math.hypot(opponent.x - bot.x, opponent.y - bot.y);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        target = opponent;
+      }
+    }
+    if (!target) {
+      bot.moveX = 0;
+      bot.moveY = 0;
+      bot.blocking = false;
+      bot.blockStartedAt = 0;
+      return;
+    }
+
+    const targetX = target.x - bot.x;
+    const targetY = target.y - bot.y;
+    const distance = Math.max(1, bestDistance);
+    if (now < bot.ghostUntil || (now < target.reflectUntil && bestDistance < 85 && Math.random() < 0.75)) {
+      bot.moveX = -targetX / distance;
+      bot.moveY = -targetY / distance;
+      bot.blocking = false;
+      bot.blockStartedAt = 0;
+      return;
+    }
+
+    const nearbyItem = room.groundItems
+      .map((item) => ({ item, definition: getItemById(item.itemId) }))
+      .filter(({ item, definition }) => {
+        if (Math.hypot(item.x - bot.x, item.y - bot.y) >= 180) return false;
+        if (definition.mode === 'instant') {
+          return definition.instantDelta > 0 && bot.hp < bot.maxHp;
+        }
+        return !bot.heldItemId && (definition.effectsByCharacter?.[bot.characterId] || -3) > 0;
+      })
+      .sort((a, b) => Math.hypot(a.item.x - bot.x, a.item.y - bot.y) - Math.hypot(b.item.x - bot.x, b.item.y - bot.y))[0];
+    if (nearbyItem) {
+      const itemX = nearbyItem.item.x - bot.x;
+      const itemY = nearbyItem.item.y - bot.y;
+      const itemDistance = Math.max(1, Math.hypot(itemX, itemY));
+      bot.moveX = itemX / itemDistance;
+      bot.moveY = itemY / itemDistance;
+      bot.facing = bot.moveX >= 0 ? 1 : -1;
+      bot.blocking = false;
+      bot.blockStartedAt = 0;
+      return;
+    }
+
+    if (bestDistance < 64) {
+      bot.moveX = 0;
+      bot.moveY = 0;
+      if (Math.random() < 0.38 && now >= bot.blockLockUntil) {
+        if (!bot.blocking) bot.blockStartedAt = now;
+        bot.blocking = true;
+      } else {
+        bot.blocking = false;
+        bot.blockStartedAt = 0;
+        this._attack(room, bot);
+      }
+      return;
+    }
+
+    bot.blocking = false;
+    bot.blockStartedAt = 0;
+    bot.moveX = targetX / distance + (Math.random() - 0.5) * 0.3;
+    bot.moveY = targetY / distance + (Math.random() - 0.5) * 0.3;
+    const movementLength = Math.hypot(bot.moveX, bot.moveY) || 1;
+    bot.moveX /= movementLength;
+    bot.moveY /= movementLength;
+    bot.facing = bot.moveX >= 0 ? 1 : -1;
+  }
+
   _tick(room) {
     if (room.status !== 'playing') return;
     const now = Date.now();
@@ -601,6 +747,8 @@ export class RoomManager {
 
     for (const p of room.players.values()) {
       if (!p.alive) continue;
+      if (p.isBot) this._runBot(room, p, now);
+      if (room.status !== 'playing') return;
 
       if (p.blocking && p.blockStartedAt > 0 && now - p.blockStartedAt >= WORLD.BLOCK_MAX_MS) {
         p.blocking = false;
@@ -716,6 +864,7 @@ export class RoomManager {
         id: p.id,
         name: p.name,
         characterId: p.characterId,
+        isBot: p.isBot,
         x: Math.round(p.x),
         y: Math.round(p.y),
         facing: p.facing,
@@ -739,11 +888,18 @@ export class RoomManager {
     if (alive.length <= 1) {
       this._stopLoop(room);
       room.status = 'over';
-      const winners = alive.map((p) => ({ id: p.id, name: p.name, characterId: p.characterId, hp: p.hp }));
+      const winners = alive.map((p) => ({
+        id: p.id,
+        name: p.name,
+        characterId: p.characterId,
+        hp: p.hp,
+        isBot: p.isBot
+      }));
       this.io.to(room.code).emit(EVENTS.MATCH_OVER, {
         reason: alive.length === 1 ? 'ko' : 'draw',
         winners
       });
+      this._removeBots(room);
       this.emitRoomState(room);
       return true;
     }
@@ -757,11 +913,12 @@ export class RoomManager {
     const maxHp = Math.max(...alive.map((p) => p.hp), 0);
     const winners = alive
       .filter((p) => p.hp === maxHp)
-      .map((p) => ({ id: p.id, name: p.name, characterId: p.characterId, hp: p.hp }));
+      .map((p) => ({ id: p.id, name: p.name, characterId: p.characterId, hp: p.hp, isBot: p.isBot }));
     this.io.to(room.code).emit(EVENTS.MATCH_OVER, {
       reason: 'timer',
       winners
     });
+    this._removeBots(room);
     this.emitRoomState(room);
   }
 
@@ -782,12 +939,15 @@ export class RoomManager {
       mode: room.mode,
       arenaId: room.arenaId,
       timerSec: room.timerSec,
-      maxPlayers: room.mode === MODES.DUEL ? 2 : 7,
+      fillWithBots: room.fillWithBots,
+      maxPlayers: room.maxPlayers,
       players: [...room.players.values()].map((p) => ({
         id: p.id,
         name: p.name,
-        characterId: p.characterId
+        characterId: p.characterId,
+        isBot: p.isBot
       }))
     });
+    this.onRoomStateChange?.();
   }
 }

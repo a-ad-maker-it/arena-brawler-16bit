@@ -391,7 +391,12 @@
                 <button id="btn-join-room" class="btn btn-secondary">Entra</button>
               </div>
             </div>
-
+<div class="card">
+  <h3>🟢 Piazza Online (<span id="online-count">0</span>)</h3>
+  <ul id="online-users-list" class="player-list" style="max-height: 140px; overflow-y: auto;">
+    <li style="opacity: 0.65;">Nessun altro giocatore connesso al momento...</li>
+  </ul>
+</div>
             <p class="tiny-hint">
               PC: <b>WASD/Frecce</b> muovi • <b>Spazio/J</b> tap attacca / tieni parata • <b>K/E</b> oggetto o speciale
             </p>
@@ -418,6 +423,10 @@
               <option value="90">90s</option>
               <option value="120">120s</option>
             </select>
+            <label class="bot-toggle" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#ffd43b;cursor:pointer;">
+              <input id="lobby-bots" type="checkbox" />
+              🤖 Aggiungi BOT
+            </label>
           </div>
         </div>
 
@@ -451,6 +460,32 @@
         <button id="btn-back-lobby" class="btn btn-secondary">Torna al Menu</button>
         <button id="btn-rematch" class="btn btn-primary">Rivincita</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Notifica Invito Online -->
+  <div id="invite-toast" class="hidden" style="
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9500;
+    min-width: 290px;
+    max-width: 92vw;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: rgba(16, 11, 32, 0.96);
+    border: 2px solid #ff5ec4;
+    box-shadow: 0 12px 32px rgba(255, 46, 147, 0.45);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  ">
+    <div id="invite-text" style="font-weight: 800; font-size: 14px;"></div>
+    <div style="display: flex; gap: 8px; justify-content: flex-end;">
+      <button id="btn-invite-decline" type="button" class="btn btn-secondary">Rifiuta</button>
+      <button id="btn-invite-accept" type="button" class="btn btn-primary">✅ Accetta e Gioca</button>
     </div>
   </div>
 

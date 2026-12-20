@@ -46,7 +46,14 @@ export const EVENTS = {
   GAME_SNAPSHOT: 'game_snapshot',
   COMBAT_EVENT: 'combat_event',
   MATCH_OVER: 'match_over',
-  ERROR_MSG: 'error_msg'
+  ERROR_MSG: 'error_msg',
+  // Presenza online e inviti
+  PRESENCE_UPDATE: 'presence:update',
+  ONLINE_USERS: 'presence:list',
+  SEND_INVITE: 'invite:send',
+  RECEIVE_INVITE: 'invite:receive',
+  RESPOND_INVITE: 'invite:respond',
+  INVITE_FEEDBACK: 'invite:feedback',
 };
 
 export const MODES = {

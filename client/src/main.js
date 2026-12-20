@@ -78,6 +78,134 @@ function showError(msg) {
   setTimeout(() => errorBanner.classList.add('hidden'), 3800);
 }
 
+function sendPresence() {
+  net.emit(EVENTS.PRESENCE_UPDATE, {
+    nickname: nickInput.value.trim() || 'Giocatore',
+    characterId: selectedCharId
+  });
+}
+
+// Invia presenza all'avvio e quando l'utente cambia nome
+setTimeout(sendPresence, 400);
+nickInput.addEventListener('change', sendPresence);
+
+net.on(EVENTS.ONLINE_USERS, (users) => {
+  if (!Array.isArray(users)) return;
+  const list = $('online-users-list');
+  const countEl = $('online-count');
+  if (!list || !countEl) return;
+
+  const others = users.filter((user) => user.id !== net.id);
+  countEl.textContent = String(users.length);
+  list.innerHTML = '';
+
+  if (others.length === 0) {
+    list.innerHTML = '<li style="opacity:0.65;">Sei l\'unico in piazza. Invita gli amici!</li>';
+    return;
+  }
+
+  others.forEach((user) => {
+    const character = characters.find((item) => item.id === user.characterId) || characters[0];
+    const li = document.createElement('li');
+    li.style.display = 'flex';
+    li.style.alignItems = 'center';
+    li.style.justifyContent = 'space-between';
+    li.style.gap = '8px';
+
+    const statusBadge = user.status === 'playing' ? '⚔️ In partita'
+      : user.status === 'in_lobby' ? '🕒 In lobby' : '🟢 Libero';
+    const info = document.createElement('span');
+    const name = document.createElement('b');
+    name.textContent = user.name;
+    const characterLabel = document.createElement('small');
+    characterLabel.textContent = ` (${character.name})`;
+    characterLabel.style.color = character.color;
+    const status = document.createElement('small');
+    status.textContent = ` ${statusBadge}`;
+    status.style.opacity = '0.8';
+    info.append(name, characterLabel, status);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-accent';
+    button.style.padding = '4px 10px';
+    button.style.fontSize = '12px';
+
+    if (user.status === 'playing') {
+      button.textContent = 'Occupato';
+      button.disabled = true;
+    } else if (user.status === 'in_lobby' && user.roomCode && !currentRoom) {
+      button.textContent = 'Entra';
+      button.addEventListener('click', () => {
+        net.emit(EVENTS.JOIN_ROOM, {
+          code: user.roomCode,
+          nickname: nickInput.value.trim(),
+          characterId: selectedCharId
+        });
+      });
+    } else {
+      button.textContent = '⚡ Invita';
+      button.addEventListener('click', () => {
+        net.emit(EVENTS.SEND_INVITE, {
+          targetId: user.id,
+          nickname: nickInput.value.trim(),
+          characterId: selectedCharId,
+          arenaId: $('offline-arena').value,
+          timerSec: Number($('offline-timer').value)
+        });
+        button.textContent = 'Inviato ✓';
+        button.disabled = true;
+        setTimeout(() => {
+          button.textContent = '⚡ Invita';
+          button.disabled = false;
+        }, 4000);
+      });
+    }
+
+    li.append(info, button);
+    list.appendChild(li);
+  });
+});
+
+let pendingInvite = null;
+const inviteToast = $('invite-toast');
+const inviteText = $('invite-text');
+
+net.on(EVENTS.RECEIVE_INVITE, (invite) => {
+  pendingInvite = invite;
+  if (inviteText) {
+    inviteText.textContent = `🔥 ${invite.fromName} ti invita a una partita (Arena: ${invite.arenaName})!`;
+  }
+  inviteToast?.classList.remove('hidden');
+  if (!sfx.muted) {
+    sfx.unlock();
+    sfx.pickup();
+  }
+});
+
+$('btn-invite-accept')?.addEventListener('click', () => {
+  if (!pendingInvite) return;
+  const { roomCode, fromId } = pendingInvite;
+  pendingInvite = null;
+  inviteToast?.classList.add('hidden');
+  net.emit(EVENTS.RESPOND_INVITE, { fromId, roomCode, accepted: true });
+  net.emit(EVENTS.JOIN_ROOM, {
+    code: roomCode,
+    nickname: nickInput.value.trim(),
+    characterId: selectedCharId
+  });
+});
+
+$('btn-invite-decline')?.addEventListener('click', () => {
+  if (!pendingInvite) return;
+  const { roomCode, fromId } = pendingInvite;
+  pendingInvite = null;
+  inviteToast?.classList.add('hidden');
+  net.emit(EVENTS.RESPOND_INVITE, { fromId, roomCode, accepted: false });
+});
+
+net.on(EVENTS.INVITE_FEEDBACK, (message) => showError(message));
+
 function buildCharGrid(containerId, infoId, onPick) {
   const container = $(containerId);
   const info = $(infoId);
@@ -113,6 +241,7 @@ function refreshAllCharGrids() {
   buildCharGrid('char-grid-home', 'char-info-home', () => {
     const ch = characters.find((c) => c.id === selectedCharId);
     if (!nickInput.value.trim() && ch) nickInput.placeholder = `Es. ${ch.name}`;
+    sendPresence();
   });
   buildCharGrid('char-grid-lobby', 'char-info-lobby', (id) => {
     if (currentRoom) net.emit(EVENTS.SELECT_CHARACTER, { characterId: id });
@@ -289,6 +418,11 @@ net.on(EVENTS.ROOM_STATE, (room) => {
     $('lobby-mode').disabled = !isHost;
     $('lobby-arena').disabled = !isHost;
     $('lobby-timer').disabled = !isHost;
+    const botsCheck = $('lobby-bots');
+    if (botsCheck) {
+      botsCheck.checked = Boolean(room.fillWithBots);
+      botsCheck.disabled = !isHost;
+    }
     $('btn-start-match').disabled = !isHost || room.players.length < 2;
     $('btn-start-match').textContent = isHost
       ? (room.players.length < 2 ? 'Attendi almeno 2 giocatori' : 'Avvia Partita')
@@ -327,13 +461,14 @@ $('btn-join-room').addEventListener('click', () => {
   });
 });
 
-for (const selId of ['lobby-mode', 'lobby-arena', 'lobby-timer']) {
-  $(selId).addEventListener('change', () => {
+for (const selId of ['lobby-mode', 'lobby-arena', 'lobby-timer', 'lobby-bots']) {
+  $(selId)?.addEventListener('change', () => {
     if (!currentRoom || currentRoom.hostId !== net.id) return;
     net.emit(EVENTS.UPDATE_SETTINGS, {
       mode: $('lobby-mode').value,
       arenaId: $('lobby-arena').value,
-      timerSec: Number($('lobby-timer').value)
+      timerSec: Number($('lobby-timer').value),
+      fillWithBots: Boolean($('lobby-bots')?.checked)
     });
   });
 }
